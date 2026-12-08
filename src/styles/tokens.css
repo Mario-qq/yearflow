@@ -72,6 +72,9 @@
   --life-soft: color-mix(in srgb, var(--life) 7%, transparent);
   --info: #3a8fd4;
   --text-on-accent: #ffffff;  /* accent/danger 实底上的文字（今天圆底、「今」标签） */
+  --white: #ffffff;           /* 纯白（深浅主题同值）：渐变提亮混色、实底上的描边/对勾 */
+  --black: #000000;           /* 纯黑（深浅主题同值）：仅用作 mask 的不透明端，不显色 */
+  --highlight-inset: rgba(255, 255, 255, 0.18); /* 主按钮顶部 1px 内高光（深浅主题同值） */
 
   /* ── 圆角 ── */
   --radius-sm: 4px;
@@ -142,8 +145,11 @@
   --today-glow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent), 0 8px 28px -10px color-mix(in srgb, var(--accent) 45%, transparent);
 
   /* ── 间距（4px 基准） ── */
+  --space-0-5: 2px;   /* 半步：紧贴的图标/徽标间隙 */
   --space-1: 4px;
+  --space-1-5: 6px;   /* 半步：按钮/药丸的行内间隙 */
   --space-2: 8px;
+  --space-2-5: 10px;  /* 半步：按钮横向内边距 */
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 20px;
@@ -151,6 +157,8 @@
   --space-8: 32px;
 
   /* ── 字号阶 ── */
+  --font-9: 9px;      /* 工作台：徽标/角标里的极小字 */
+  --font-10: 10px;    /* 工作台：键帽、日历小牌月份、次要标注 */
   --font-11: 11px;
   --font-12: 12px;
   --font-13: 13px;
@@ -175,9 +183,15 @@
 
   /* ── 动效 ── */
   --ease: cubic-bezier(0.25, 1, 0.5, 1);
+  --dur-instant: 100ms; /* 即时反馈（最短的悬停/按下过渡） */
   --dur-drop: 120ms;    /* 拖拽落位归位 */
+  --dur-fast: 120ms;    /* 常规悬停/状态过渡（颜色、背景、描边） */
+  --dur-check: 140ms;   /* 勾选框/开关的状态切换 */
   --dur-zoom: 150ms;    /* 缩放过渡 */
+  --dur-pop: 160ms;     /* 浮层/菜单弹出 */
+  --dur-slide: 180ms;   /* 抽屉/面板滑入 */
   --dur-drawer: 200ms;  /* 抽屉滑入 */
+  --dur-progress: 300ms;/* 进度条宽度变化 */
 
   color-scheme: light;
 }
