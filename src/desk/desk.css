@@ -90,6 +90,10 @@
   --dk-tl-now-pill-y: 5px;
   --dk-tl-now-pill-lh: 15px;
   --dk-tl-now-glow: 0 0 8px color-mix(in srgb, var(--danger) 60%, transparent);
+  /* 一行版（今天卡头里）：轴在行中线，标签贴在点旁边 */
+  --dk-tl-row-h: 22px;
+  --dk-tl-row-lb-gap: 3px;
+  --dk-tl-row-now-h: 18px;
   --dk-focus-num-w: 34px; /* 要事编号占的左边距 */
   --dk-focus-num-size: 20px;
   --dk-focus-num-y: 5px;
@@ -757,43 +761,6 @@
   font-weight: 650;
   color: var(--desk-accent-text);
 }
-.dk-cap-wrap.inline {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2-5);
-}
-.dk-cap-wrap.inline .dk-load {
-  flex: 1;
-  min-width: 0;
-}
-.dk-cap-lv {
-  flex-shrink: 0;
-  font-size: var(--font-11);
-  color: var(--text-tertiary);
-  white-space: nowrap;
-}
-.dk-cap-lv.full {
-  color: var(--desk-warning-text);
-}
-.dk-cap-lv.clear {
-  color: var(--desk-success-text);
-  font-weight: 600;
-}
-.dk-today-cnt {
-  flex-shrink: 0;
-  font-size: var(--font-14);
-  font-weight: 650;
-  line-height: 1;
-}
-.dk-today-cnt small {
-  font-size: var(--font-12);
-  font-weight: 400;
-  color: var(--text-tertiary);
-  margin-left: 1px;
-}
 .dk-day.today .dk-dh-wd {
   color: var(--desk-accent-text);
   font-weight: 600;
@@ -801,6 +768,7 @@
 }
 
 /* ── 今日时间线（会议 = 圆点，定时例行 = 方块；已过去那段主色填；红色「现在」）── */
+/* 一行版：今天卡头「今天」右边，flex 占满剩余；下面的 .dk-tl.row 规则覆盖两行版的纵向位置 */
 .dk-tl {
   position: relative;
   height: var(--dk-tl-h);
@@ -909,6 +877,33 @@
   background: var(--danger);
   box-shadow: var(--dk-tl-now-glow);
   pointer-events: none;
+}
+.dk-tl.row {
+  flex: 1;
+  min-width: 0;
+  align-self: center;
+  margin: 0 var(--space-1);
+  --dk-tl-h: var(--dk-tl-row-h);
+  --dk-tl-ax-y: calc(var(--dk-tl-row-h) / 2);
+  --dk-tl-now-top: calc((var(--dk-tl-row-h) - var(--dk-tl-row-now-h)) / 2);
+  --dk-tl-now-h: var(--dk-tl-row-now-h);
+  --dk-tl-now-pill-y: calc((var(--dk-tl-row-now-h) - var(--dk-tl-now-pill-lh)) / 2);
+}
+.dk-tl.row .dk-tl-ev .lb {
+  top: calc((var(--dk-tl-row-h) - var(--dk-tl-lb-lh)) / 2);
+  left: calc(var(--x) + var(--dk-tl-mk-size) / 2 + var(--dk-tl-row-lb-gap));
+  max-width: calc(var(--room) - var(--dk-tl-mk-size) - var(--dk-tl-row-lb-gap) * 2);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  /* 压住轴线：底色接近今天卡的底 */
+  background: color-mix(in srgb, var(--accent) 5%, var(--bg-panel));
+}
+.dk-tl.row .dk-tl-ev.end .lb {
+  left: auto;
+  right: calc(100% - var(--x) + var(--dk-tl-mk-size) / 2 + var(--dk-tl-row-lb-gap));
+}
+.dk-tl.row .dk-tl-now {
+  z-index: 1;
 }
 .dk-tl-now b {
   position: absolute;

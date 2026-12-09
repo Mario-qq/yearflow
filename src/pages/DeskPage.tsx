@@ -51,6 +51,7 @@ export default function DeskPage() {
   const hideTask = study.running?.taskId ?? (study.studied || !study.dueToday ? undefined : study.pick?.taskId);
   const plan = useMemo(() => (hideTask ? allPlan.filter((p) => p.taskId !== hideTask) : allPlan), [allPlan, hideTask]);
   const hideWeekend = useDeskUi((s) => s.hideWeekend);
+  const evenWeek = useDeskUi((s) => s.evenWeek);
   // 点空白收浮层：只收「这次点击之前就开着」的那些 —— 否则点「新建」「@人」这类打开浮层的按钮，
   // 冒泡上来会把刚打开的浮层当成旧的又关掉（「点新建没反应」就是这么来的）
   const overlaysAtClick = useRef<Partial<Record<(typeof OVERLAY_KEYS)[number], unknown>>>({});
@@ -164,6 +165,17 @@ export default function DeskPage() {
               <i className="we" />
             </span>
             {hideWeekend ? '展开周末' : '收起周末'}
+          </button>
+        )}
+        {view === 'week' && (
+          <button
+            type="button"
+            className={`dk-btn ghost dk-even${evenWeek ? ' on' : ''}`}
+            aria-pressed={evenWeek}
+            title={evenWeek ? '回到今天最宽、过去几天收窄' : '每天一样宽，回看这周前几天做了什么'}
+            onClick={() => useDeskUi.getState().toggleEvenWeek()}
+          >
+            {evenWeek ? '突出今天' : '平分一周'}
           </button>
         )}
         <span className="dk-grow" />

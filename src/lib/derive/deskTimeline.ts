@@ -51,7 +51,8 @@ export const hmToMin = (hm: string): number => {
 const floor30 = (m: number) => Math.floor(m / 30) * 30;
 const ceil30 = (m: number) => Math.ceil(m / 30) * 30;
 
-export function timelineLayout(events: TimelineEvent[], nowHm: string | null): TimelineLayout | null {
+/** oneRow：只占一行（今天卡头里）——标签全在轴同一侧排开，不再上下交错 */
+export function timelineLayout(events: TimelineEvent[], nowHm: string | null, oneRow = false): TimelineLayout | null {
   const list = events.filter((e) => /^\d{1,2}:\d{2}$/.test(e.time));
   if (list.length === 0) return null;
   const sorted = [...list].sort((a, b) => hmToMin(a.time) - hmToMin(b.time) || a.title.localeCompare(b.title));
@@ -63,7 +64,7 @@ export function timelineLayout(events: TimelineEvent[], nowHm: string | null): T
 
   const placed: TimelinePlaced[] = sorted.map((e, i) => {
     const x = pct(hmToMin(e.time));
-    return { ...e, x, side: i % 2 === 0 ? 'up' : 'down', anchor: x > TL_END_ZONE ? 'end' : 'start', room: 0 };
+    return { ...e, x, side: oneRow || i % 2 === 0 ? 'up' : 'down', anchor: x > TL_END_ZONE ? 'end' : 'start', room: 0 };
   });
   for (const p of placed) {
     const same = placed.filter((q) => q.side === p.side);

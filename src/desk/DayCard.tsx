@@ -99,29 +99,13 @@ function Rail({ data, today }: { data: DayData; today: string }) {
 const LOAD_WORD: Record<DayLoad['level'], string> = { light: '还有余量', normal: '', full: '排满了' };
 
 /** 日胶囊：分段负载条（一件一格）+ 一行余量。过去的日子只画做完的格子 */
-/** inline：今天卡头用——负载条和余量挤在一行，不另占一行 */
-function DayLoadBar({ load, past, total, today, inline }: { load: DayLoad; past: boolean; total: number; today?: boolean; inline?: boolean }) {
+function DayLoadBar({ load, past, total }: { load: DayLoad; past: boolean; total: number }) {
   // 今天的事全部处理完：负载条整条变绿，这是全页唯一用绿色的地方
   const clear = !past && total > 0 && load.open === 0;
   const aria = past
     ? `做完 ${load.done} 件${load.carried ? `，${load.carried} 件挂到了今天` : ''}`
     : `做完 ${load.done} 件，还剩 ${load.open} 件${load.urgent ? `，其中紧急 ${load.urgent}` : ''}${load.soon ? `、尽快 ${load.soon}` : ''}`;
   const word = clear ? '今天清空了' : LOAD_WORD[load.level] || `剩 ${load.open} 件`;
-  if (inline)
-    return (
-      <div className={`dk-cap-wrap inline${clear ? ' clear' : ''}`} role="img" aria-label={aria} title={aria}>
-        <div className="dk-load" aria-hidden>
-          {load.cells.map((c, k) => (
-            <i key={k} className={c} />
-          ))}
-        </div>
-        {total > 0 && (
-          <span className={`dk-cap-lv tnum lv ${clear ? 'clear' : load.level}`} aria-hidden>
-            {word}
-          </span>
-        )}
-      </div>
-    );
   return (
     <div className={`dk-cap-wrap${clear ? ' clear' : ''}`} role="img" aria-label={aria} title={aria}>
       <div className="dk-load" aria-hidden>
@@ -139,12 +123,9 @@ function DayLoadBar({ load, past, total, today, inline }: { load: DayLoad; past:
           <span>空着</span>
         ) : (
           <>
-            {/* 今天的「做完 / 共几件」放大放在卡头右上，这里只说余量 */}
-            {!today && (
-              <span>
-                <b>{load.done}</b> / {total} 件
-              </span>
-            )}
+            <span>
+              <b>{load.done}</b> / {total} 件
+            </span>
             <span className={`lv ${clear ? 'clear' : load.level}`}>{word}</span>
           </>
         )}
@@ -178,7 +159,7 @@ export function DayCard({ data, today, plan, planHidden, rail }: { data: DayData
   return (
     <div className={['dk-day', weekend ? 'weekend' : '', past ? 'past' : '', isToday ? 'today' : ''].join(' ')} data-day={date}>
       <div className="dk-dh">
-        {/* 今天（负责人 12-09）：不写几号、第几周，卡头压成一行——「今天」+ 负载条 + 余量 + 做完数，空间全给下面的事 */}
+        {/* 今天（负责人 12-09）：卡头只一行——「今天」+ 时间线；不写几号/周次，也不要负载条、做完数、余量 */}
         <div className="dk-dh-top">
           {isToday ? (
             <span className="dk-today-tag">今天</span>
@@ -189,13 +170,7 @@ export function DayCard({ data, today, plan, planHidden, rail }: { data: DayData
             </>
           )}
           {mark && <span className={`dk-mark ${mark.type}`}>{mark.type === 'off' ? '休' : '班'}</span>}
-          {isToday ? <DayLoadBar load={load} past={false} total={count.total} today inline /> : <span className="dk-grow" />}
-          {isToday && (
-            <span className="dk-today-cnt tnum" title="今天做完 / 共几件" aria-label={`今天做完 ${count.done} 件，共 ${count.total} 件`}>
-              {count.done}
-              <small>/{count.total}</small>
-            </span>
-          )}
+          {isToday ? <TodayTimeline data={data} /> : <span className="dk-grow" />}
           {!past && (
             <button
               type="button"
@@ -225,7 +200,6 @@ export function DayCard({ data, today, plan, planHidden, rail }: { data: DayData
           </button>
         </div>
         {!isToday && <DayLoadBar load={load} past={past} total={count.total} />}
-        {isToday && <TodayTimeline data={data} />}
       </div>
       <div className="dk-db">
         {/* 今天及以后每天都有要事区（空的平时藏着，拖动中露出来当落点：拖进来 = 设为那天要事） */}

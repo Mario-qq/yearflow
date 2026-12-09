@@ -60,6 +60,8 @@ interface DeskUi {
   markShutdownDone: (date: string) => void;
   /** 周历收起周六日（收成窄条，仍可拖进去；今天是周末时那天照常展开）；记在本机 */
   hideWeekend: boolean;
+  /** 周历七天平分宽度（回看这周前几天做了什么用）；关掉 = 今天最宽、过去收窄。记在本机 */
+  evenWeek: boolean;
   menu: DeskMenu | null;
   mover: MoverState | null;
   dragging: boolean;
@@ -75,12 +77,21 @@ interface DeskUi {
   setView: (v: DeskView) => void;
   togglePlanFold: () => void;
   toggleWeekend: () => void;
+  toggleEvenWeek: () => void;
   set: (patch: Partial<Omit<DeskUi, 'set' | 'setView'>>) => void;
 }
 
 const VIEW_KEY = 'yearflow:desk:view';
 const PLAN_FOLD_KEY = 'yearflow:desk:planFolded';
 const WEEKEND_KEY = 'yearflow:desk:hideWeekend';
+const EVEN_KEY = 'yearflow:desk:evenWeek';
+function readEvenWeek(): boolean {
+  try {
+    return localStorage.getItem(EVEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 const SHUTDOWN_KEY = 'yearflow:desk:shutdownDone';
 function readShutdown(): string | null {
   try {
@@ -139,6 +150,7 @@ export const useDeskUi = create<DeskUi>()((set) => ({
     set({ shutdownDoneOn: date });
   },
   hideWeekend: readHideWeekend(),
+  evenWeek: readEvenWeek(),
   menu: null,
   mover: null,
   dragging: false,
@@ -163,6 +175,15 @@ export const useDeskUi = create<DeskUi>()((set) => ({
         // 记不住只影响下次打开
       }
       return { hideWeekend: !s.hideWeekend };
+    }),
+  toggleEvenWeek: () =>
+    set((s) => {
+      try {
+        localStorage.setItem(EVEN_KEY, s.evenWeek ? '0' : '1');
+      } catch {
+        // 记不住只影响下次打开
+      }
+      return { evenWeek: !s.evenWeek };
     }),
   setView: (view) => {
     try {

@@ -366,12 +366,23 @@ for (const theme of ['dark', 'light']) {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const on = await page.evaluate(() => getComputedStyle(document.querySelector('.dk-load i')).transitionDuration);
   check('正常情况下负载条格有过渡（跟着打勾变色）', parseFloat(on) > 0, on);
-  // 勾掉一件：今天卡的「做完」数和负载条里的做完格一起 +1
-  const before = await page.evaluate(() => [document.querySelectorAll('.dk-day.today .dk-load i.done').length, document.querySelector('.dk-today-cnt').firstChild.textContent.trim()]);
-  await page.locator('.dk-day.today .dk-row', { hasText: '测试新报表' }).locator('.dk-chk').click();
-  await page.waitForTimeout(400);
-  const after = await page.evaluate(() => [document.querySelectorAll('.dk-day.today .dk-load i.done').length, document.querySelector('.dk-today-cnt').firstChild.textContent.trim()]);
-  check('勾掉一件 ⇒ 负载条做完格与「今天做完」都 +1', after[0] === before[0] + 1 && Number(after[1]) === Number(before[1]) + 1, `${before} → ${after}`);
+  // v4.2（负责人 12-09）：今天卡头只一行——「今天」+ 时间线 + ＋ ⋯，不要负载条 / 做完数 / 余量
+  const head = await page.evaluate(() => {
+    const dh = document.querySelector('.dk-day.today .dk-dh');
+    const top = dh.querySelector('.dk-dh-top');
+    return { load: dh.querySelectorAll('.dk-load, .dk-today-cnt, .dk-cap, .dk-cap-wrap').length, tlInTop: !!top.querySelector('.dk-tl'), dh: Math.round(dh.getBoundingClientRect().height), top: Math.round(top.getBoundingClientRect().height), labels: [...top.querySelectorAll('.dk-tl-ev .lb')].map((l) => Math.round(l.getBoundingClientRect().top - top.getBoundingClientRect().top)) };
+  });
+  check('今天卡头：没有负载条 / 做完数 / 余量', head.load === 0, JSON.stringify(head));
+  check('今天卡头：时间线在第一行里、整个卡头只一行高', head.tlInTop && head.dh - head.top <= 16 && head.top <= 32 && head.labels.every((y) => y >= 0 && y < head.top), JSON.stringify(head));
+  // 平分一周：七天一样宽（收起的周末窄条除外），再点回到今天最宽
+  await page.getByRole('button', { name: '平分一周' }).click();
+  await page.waitForTimeout(150);
+  const even = await page.$$eval('.dk-board > .dk-day:not(.rail)', (els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+  check('「平分一周」⇒ 每天一样宽', Math.max(...even) - Math.min(...even) <= 1, even.join(','));
+  await page.getByRole('button', { name: '突出今天' }).click();
+  await page.waitForTimeout(150);
+  const focus = await page.$$eval('.dk-board > .dk-day:not(.rail)', (els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+  check('「突出今天」⇒ 今天又最宽', Math.max(...focus) === focus[3] && focus[3] > focus[0], focus.join(','));
   await ctx.close();
 }
 

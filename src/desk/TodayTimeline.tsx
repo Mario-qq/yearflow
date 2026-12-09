@@ -1,6 +1,6 @@
 /**
- * 今日时间线（v4 今日舞台）：今天卡头里一条细轴，会议（圆点）与定时例行（方块）按开始时刻钉上去，
- * 已过去那段用主色填，红色「现在」胶囊每 30 秒走一格。今天没有定时事项就不出现。
+ * 今日时间线（v4 今日舞台）：今天卡头那一行里的一条细轴（v4.2 起只占一行，标签贴在点右边），会议（圆点）与定时例行（方块）按开始时刻钉上去，
+ * 已过去那段用主色填，红色「现在」胶囊每 30 秒走一格。今天没有定时事项就不画轴。
  * 点轴上的点 = 选中下面那一行并滚到看得见（不另开交互，和行的单击选中同一套）。
  */
 import { useMemo } from 'react';
@@ -29,11 +29,12 @@ export function TodayTimeline({ data }: { data: DayData }) {
     ],
     [day.open, day.done, occ, date],
   );
-  const l = useMemo(() => timelineLayout(events, nowHm), [events, nowHm]);
-  if (!l) return null;
+  const l = useMemo(() => timelineLayout(events, nowHm, true), [events, nowHm]);
+  // 没有定时事项：卡头那行留空（占住弹性位置，把 ＋ ⋯ 推到右边）
+  if (!l) return <span className="dk-grow" />;
   const next = l.events.find((e) => !e.done && (l.now === null || e.x >= l.now));
   return (
-    <div className="dk-tl" role="group" aria-label={`今天的时间线：${l.events.map((e) => `${e.time} ${e.title}${e.done ? '（已完成）' : ''}`).join('，')}`}>
+    <div className="dk-tl row" role="group" aria-label={`今天的时间线：${l.events.map((e) => `${e.time} ${e.title}${e.done ? '（已完成）' : ''}`).join('，')}`}>
       <div className="dk-tl-ax" aria-hidden />
       <div className="dk-tl-past" style={{ width: `${l.elapsed}%` }} aria-hidden />
       {l.events.map((e) => (
