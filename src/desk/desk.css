@@ -5,6 +5,8 @@
  */
 
 .dk {
+  /* v4 V5：工作台范围内的三级灰换成达到 4.5:1 的那一档（全站令牌不动，免得牵动甘特图） */
+  --text-tertiary: var(--desk-text-tertiary);
   --dk-pad: 20px; /* 页面左右留白 */
   --dk-gap: 8px; /* 日卡间距 */
   --dk-row-h: 30px; /* 事项行高 */
@@ -406,7 +408,7 @@
   line-height: 1.2;
 }
 .dk-h-say button:hover {
-  color: var(--accent);
+  color: var(--desk-accent-text);
   border-color: var(--accent);
 }
 
@@ -461,7 +463,7 @@
 .dk-h-study .dk-st-a,
 .dk-h-study .dk-st-gear {
   flex-shrink: 0;
-  opacity: 0.55;
+  opacity: 1;
   transition: opacity var(--dur-fast) var(--ease);
 }
 .dk-h-study > .dk-study:hover .dk-st-a,
@@ -536,10 +538,10 @@
   color: var(--text-secondary);
 }
 .dk-stat.pace.ahead .k em {
-  color: var(--accent);
+  color: var(--desk-accent-text);
 }
 .dk-stat.pace.behind .k em {
-  color: var(--warning);
+  color: var(--desk-warning-text);
 }
 .dk-pace {
   display: grid;
@@ -659,14 +661,14 @@
 .dk-badge.soft {
   /* 安静的角标：不用强调色实底（人际提醒负责人嫌显眼） */
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--desk-warning-text);
 }
 .dk-badge {
   min-width: var(--dk-badge-min-w);
   height: var(--dk-badge-h);
   padding: 0 var(--dk-badge-pad-x);
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--desk-accent-solid);
   color: var(--text-on-accent);
   font-size: var(--font-10);
   font-weight: 700;
@@ -748,7 +750,7 @@
   padding: var(--dk-today-dh-pad-t) var(--dk-today-dh-pad-x) 0;
 }
 .dk-day.today .dk-dh-num {
-  color: var(--accent);
+  color: var(--desk-accent-text);
   font-size: var(--dk-today-num-size);
   font-weight: 650;
   letter-spacing: -0.04em;
@@ -781,7 +783,7 @@
   white-space: nowrap;
 }
 .dk-day.today .dk-dh-wd {
-  color: var(--accent);
+  color: var(--desk-accent-text);
   font-weight: 600;
   font-size: var(--font-13);
 }
@@ -805,6 +807,7 @@
 }
 .dk-tl-past {
   height: var(--dk-tl-past-h);
+  transition: width var(--dur-progress) var(--ease);
   margin-top: -1px;
   border-radius: var(--dk-tl-past-h);
   background: color-mix(in srgb, var(--accent) 40%, transparent);
@@ -869,7 +872,7 @@
 }
 .dk-tl-ev .lb b {
   font-weight: 600;
-  color: var(--accent);
+  color: var(--desk-accent-text);
   margin-right: var(--space-1);
 }
 .dk-tl-ev.routine .lb b {
@@ -885,6 +888,7 @@
 .dk-tl-now {
   position: absolute;
   left: var(--x);
+  transition: left var(--dur-progress) var(--ease);
   top: var(--dk-tl-now-top);
   height: var(--dk-tl-now-h);
   width: var(--dk-tl-now-w);
@@ -914,11 +918,11 @@
   border-radius: var(--dk-mark-r);
 }
 .dk-mark.off {
-  color: var(--success);
+  color: var(--desk-success-text);
   background: var(--success-soft);
 }
 .dk-mark.work {
-  color: var(--warning);
+  color: var(--desk-warning-text);
   background: var(--warning-soft);
 }
 .dk-dh-menu,
@@ -954,6 +958,8 @@
   max-width: var(--dk-load-cell-max);
   border-radius: var(--dk-load-cell-r);
   background: var(--border-default);
+  /* 勾掉一件：那一格跟着打勾一起变色（功能性动效：看得到「少了一件」） */
+  transition: background-color var(--dur-check) var(--ease);
 }
 .dk-load i.done {
   background: color-mix(in srgb, var(--accent) 75%, transparent);
@@ -986,14 +992,14 @@
 }
 .dk-cap .lv.full,
 .dk-cap .carry {
-  color: var(--warning);
+  color: var(--desk-warning-text);
 }
 /* 今天清空：整条负载条变绿——全页唯一的绿色 */
 .dk-cap-wrap.clear .dk-load i.done {
   background: var(--success);
 }
 .dk-cap .lv.clear {
-  color: var(--success);
+  color: var(--desk-success-text);
   font-weight: 600;
 }
 .dk-db {
@@ -1081,7 +1087,7 @@
   padding-top: var(--space-1);
 }
 .dk-sec .n {
-  color: var(--text-disabled);
+  color: var(--text-tertiary);
 }
 .dk-sec-t {
   display: inline-flex;
@@ -1106,7 +1112,7 @@
   opacity: 1;
 }
 .dk-sec-act:hover {
-  color: var(--accent);
+  color: var(--desk-accent-text);
   background: var(--accent-soft);
 }
 /* 年度计划在卡底：与上面的事项隔一道细线 */
@@ -1134,7 +1140,7 @@
 }
 .dk-note {
   font-size: var(--font-11);
-  color: var(--warning);
+  color: var(--desk-warning-text);
   padding: var(--space-1) var(--space-2);
 }
 .dk-empty {
@@ -1305,7 +1311,7 @@
   color: var(--text-tertiary);
 }
 .dk-m .due.late {
-  color: var(--danger);
+  color: var(--desk-danger-text);
   font-weight: 500;
 }
 /* 陈旧度点：拖了 / 挪过 1、2、≥3 → 1–3 颗渐淡琥珀点 */
@@ -1337,7 +1343,7 @@
   background: var(--warning);
 }
 .dk-m .fo {
-  color: var(--accent);
+  color: var(--desk-accent-text);
   font-size: var(--font-12);
 }
 .dk-m .gd {
@@ -1359,7 +1365,7 @@
   border: 0;
 }
 .dk-who:hover {
-  color: var(--accent);
+  color: var(--desk-accent-text);
 }
 .dk-who .av,
 .dk-av {
@@ -1378,7 +1384,7 @@
 }
 .dk-play {
   font-size: var(--font-11);
-  color: var(--accent);
+  color: var(--desk-accent-text);
   padding: 1px var(--space-1-5);
   border-radius: var(--radius-sm);
   opacity: 0;
@@ -1463,7 +1469,7 @@
   color: var(--text-tertiary);
 }
 .dk-st-why b {
-  color: var(--warning);
+  color: var(--desk-warning-text);
   font-weight: 600;
 }
 .dk-st-reason {
@@ -1475,7 +1481,7 @@
   padding: 0;
 }
 .dk-st-link:hover {
-  color: var(--accent);
+  color: var(--desk-accent-text);
 }
 .dk-st-a {
   font-size: var(--font-11);
@@ -1548,7 +1554,7 @@
   width: calc(100% - var(--dk-st-line-setup-w));
 }
 .dk-st-line.setup:hover {
-  color: var(--accent);
+  color: var(--desk-accent-text);
   border-color: var(--accent);
 }
 .dk-st-sub {
@@ -1698,7 +1704,7 @@
 }
 .dk-mc.today .dk-mc-n {
   color: var(--text-on-accent);
-  background: var(--accent);
+  background: var(--desk-accent-solid);
   border-radius: 999px;
   padding: 0 var(--dk-today-mc-n-pad-x);
 }
@@ -1718,7 +1724,7 @@
   opacity: 1;
 }
 .dk-mc-go:hover {
-  color: var(--accent);
+  color: var(--desk-accent-text);
   background: var(--accent-soft);
 }
 .dk-mc .dk-row {
@@ -1842,19 +1848,19 @@
 }
 .dk-chip.k {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--desk-accent-text);
   font-weight: 600;
 }
 .dk-chip.u2 {
   background: var(--danger-soft);
-  color: var(--danger);
+  color: var(--desk-danger-text);
 }
 .dk-chip.u1 {
   background: var(--warning-soft);
-  color: var(--warning);
+  color: var(--desk-warning-text);
 }
 .dk-chip.warn {
-  color: var(--warning);
+  color: var(--desk-warning-text);
 }
 .dk-qa-foot {
   display: flex;
@@ -1902,7 +1908,7 @@
 }
 .dk-mv-target {
   font-size: var(--font-12);
-  color: var(--accent);
+  color: var(--desk-accent-text);
   min-height: var(--dk-mv-target-min-h);
   padding: 0 var(--space-0-5) var(--space-1-5);
   font-weight: 600;
@@ -1947,7 +1953,7 @@
   pointer-events: none;
 }
 .dk-mvd.today {
-  color: var(--accent);
+  color: var(--desk-accent-text);
   font-weight: 700;
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
 }
@@ -1967,7 +1973,7 @@
 }
 .dk-mvd.hov,
 .dk-mvd:hover {
-  background: var(--accent);
+  background: var(--desk-accent-solid);
   color: var(--text-on-accent);
   border-color: var(--accent);
 }
@@ -1988,7 +1994,7 @@
 .dk-mv-zone.hov,
 .dk-mv-zone:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--desk-accent-text);
   background: var(--accent-soft);
   border-style: solid;
 }
@@ -2093,11 +2099,11 @@
   background: var(--row-hover);
 }
 .dk-selbar button.go {
-  color: var(--accent);
+  color: var(--desk-accent-text);
   font-weight: 600;
 }
 .dk-selbar button.danger {
-  color: var(--danger);
+  color: var(--desk-danger-text);
 }
 .dk-menu,
 .dk-pop {
@@ -2130,7 +2136,7 @@
   background: var(--row-hover);
 }
 .dk-menu button.danger {
-  color: var(--danger);
+  color: var(--desk-danger-text);
 }
 .dk-menu button span {
   color: var(--text-tertiary);
@@ -2219,7 +2225,7 @@
   color: var(--text-tertiary);
 }
 .dk-ed-tip.warn {
-  color: var(--danger);
+  color: var(--desk-danger-text);
 }
 .dk-ed-x {
   font-size: var(--font-11);
@@ -2252,7 +2258,7 @@
   font-size: var(--font-12);
 }
 .dk-ed-days button.on {
-  background: var(--accent);
+  background: var(--desk-accent-solid);
   border-color: var(--accent);
   color: var(--text-on-accent);
 }
@@ -2317,7 +2323,7 @@
   background: var(--bg-subtle);
 }
 .dk-rl-b.danger:hover {
-  color: var(--danger);
+  color: var(--desk-danger-text);
 }
 
 /* 学习设置（浮层与设置页共用 .dk-setup） */
@@ -2501,7 +2507,7 @@
   gap: var(--space-1-5);
   padding: var(--space-0-5) var(--space-2) 0;
   font-size: var(--font-11);
-  color: var(--accent);
+  color: var(--desk-accent-text);
   font-weight: 600;
 }
 .dk-focus-h .n {
@@ -2516,7 +2522,7 @@
   border-radius: var(--radius-sm);
 }
 .dk-focus-pick:hover {
-  color: var(--accent);
+  color: var(--desk-accent-text);
   background: var(--accent-soft);
 }
 .dk-focus.empty {
@@ -2658,10 +2664,10 @@
   box-shadow: var(--dk-qa-life-on-shadow);
 }
 .dk-qa .dk-seg button.urgent.on {
-  color: var(--danger);
+  color: var(--desk-danger-text);
 }
 .dk-qa .dk-seg button.soon.on {
-  color: var(--warning);
+  color: var(--desk-warning-text);
 }
 .dk-tog {
   height: var(--dk-tog-h);
@@ -2683,7 +2689,7 @@
   border-color: var(--border-strong);
 }
 .dk-tog.on {
-  color: var(--accent);
+  color: var(--desk-accent-text);
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   background: var(--accent-soft);
 }
@@ -2708,7 +2714,7 @@
 }
 .dk-qa-date.on {
   border-style: solid;
-  color: var(--accent);
+  color: var(--desk-accent-text);
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   background: var(--accent-soft);
 }
@@ -2728,7 +2734,7 @@
 }
 .dk-fp-n {
   font-size: var(--font-12);
-  color: var(--accent);
+  color: var(--desk-accent-text);
   font-weight: 600;
 }
 .dk-fl {
@@ -2761,7 +2767,7 @@
   line-height: var(--dk-fl-row-lh);
 }
 .dk-fl-row.on .star {
-  color: var(--accent);
+  color: var(--desk-accent-text);
 }
 .dk-fl-row.on .t {
   font-weight: 600;
@@ -2774,7 +2780,7 @@
 }
 .dk-fl-row .m {
   font-size: var(--font-11);
-  color: var(--warning);
+  color: var(--desk-warning-text);
   line-height: var(--dk-fl-row-lh);
 }
 .dk-pp {
@@ -2899,7 +2905,7 @@
   place-items: center;
   font-size: var(--font-11);
   font-weight: 700;
-  color: var(--accent);
+  color: var(--desk-accent-text);
   background: var(--accent-soft);
 }
 .dk-sd-done {
@@ -2912,11 +2918,11 @@
   font-size: var(--font-12);
   padding: var(--dk-sd-done-chip-pad-y) var(--dk-sd-done-chip-pad-x);
   border-radius: 999px;
-  color: var(--success);
+  color: var(--desk-success-text);
   background: var(--success-soft);
 }
 .dk-empty.ok {
-  color: var(--success);
+  color: var(--desk-success-text);
 }
 .dk-sd-row {
   display: flex;
@@ -2940,7 +2946,7 @@
 }
 .dk-sd-row .t small {
   font-size: var(--font-11);
-  color: var(--warning);
+  color: var(--desk-warning-text);
 }
 .dk-sd-row .acts {
   display: flex;
@@ -2961,7 +2967,7 @@
   cursor: pointer;
 }
 .dk-sd-row .acts button:first-child {
-  color: var(--accent);
+  color: var(--desk-accent-text);
   font-weight: 600;
 }
 .dk-sd-row .acts button:hover,
@@ -2970,7 +2976,7 @@
   color: var(--text-primary);
 }
 .dk-sd-row .acts button.ok:hover {
-  color: var(--success);
+  color: var(--desk-success-text);
 }
 .dk-sd-row .acts .pick input {
   position: absolute;
@@ -2991,7 +2997,7 @@
   gap: var(--space-1-5);
 }
 .dk-h-say .sd button {
-  color: var(--accent);
+  color: var(--desk-accent-text);
   border-color: var(--accent);
 }
 
@@ -3062,18 +3068,18 @@
   color: var(--text-secondary);
 }
 .dk-hb.done .ic {
-  color: var(--accent);
+  color: var(--desk-accent-text);
   font-weight: 700;
 }
 .dk-hb.b1 .h {
-  color: var(--warning);
+  color: var(--desk-warning-text);
 }
 .dk-hb.b2 .h,
 .dk-hb.slip .h {
-  color: var(--danger);
+  color: var(--desk-danger-text);
 }
 .dk-hb.slip .ic {
-  color: var(--danger);
+  color: var(--desk-danger-text);
 }
 .dk-hb .tr {
   display: inline-flex;
@@ -3116,7 +3122,7 @@
   color: var(--text-tertiary);
 }
 .dk-hb-add:hover {
-  color: var(--accent);
+  color: var(--desk-accent-text);
   background: var(--accent-soft);
 }
 .dk-hb-add.empty {
@@ -3181,7 +3187,7 @@
 }
 .dk-rmd button.on {
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--desk-accent-text);
   font-weight: 600;
 }
 .dk-rmd-tip {
@@ -3191,7 +3197,7 @@
   margin-right: var(--space-1-5);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--desk-accent-text);
 }
 .dk-row.done .dk-tm,
 .dk-row.skipped .dk-tm {

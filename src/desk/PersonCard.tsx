@@ -126,7 +126,7 @@ export function PersonCard({ items, today }: { items: WorkItem[]; today: string 
   return (
     <div ref={ref} className="dk-pop" style={pos ? { left: pos.left, top: pos.top } : { visibility: 'hidden', left: 0, top: 0 }} onClick={(e) => e.stopPropagation()}>
       <div className="dk-pop-h">
-        <span className="dk-av" style={{ '--c': personColor(person.name) } as React.CSSProperties}>
+        <span className="dk-av" aria-hidden style={{ '--c': personColor(person.name) } as React.CSSProperties}>
           {person.name[0]}
         </span>
         <div>

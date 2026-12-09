@@ -1171,3 +1171,12 @@ Document PiP 与主页面**同一个 JS realm**，所以旧实现是 `createPort
 - **习惯条**：胶囊底一律安静（不再琥珀 / 红 / 绿底），状态只写在图标、短标记颜色与新增的**最近 7 天小点**上（做到 = 主色点，没做 = 灰空心，破了 = 红点）；做了的图标改主色勾（绿色只留给「今天清空」）。`check-habits` 的「底色互不相同」断言按新设计改为「底一致、短标记颜色分得出 + 每个胶囊 7 颗点」。
 - **月历**：每格一条迷你负载条（同周历配色，不画空余格）；过去的格退成背景；「✓ N」改「做完 N」。
 - **验收**：tsc / oxlint 干净；vitest 27 文件 / 418 全绿；`check-desk-hero`、`check-habits`、`check-desk-v3`、`capture-desk`、`check-desk-plan`、`check-people`、`check-notes`、`check-glass` 网页段全过；`electron:build` 后 `check-desk-v3-desktop` 全过。截图 `docs/screenshots/desk/v4-v4-*.png`。
+
+### V5 打磨验收 ✔（v4 视觉收官）
+- **性能**（新增 `scripts/perf-desk.mjs`：1 万条事项 + 30 条例行 + 2 000 条例行记录 + 6 个习惯；`--prod` 走产品自己的备份导入落进生产版 IndexedDB）。**生产构建**：冷启动（打开 /desk 到今天那列画出、含 hydrate）中位 **562ms**（< 1s）· 首屏 **87ms**（< 300ms）· 翻周 **51ms**、周 ↔ 月 **51ms**（< 100ms）。dev 下读数受热更新状态影响很大（同一份代码交换先后能差 50ms），门槛以 `--prod` 为准；同条件对照改版前（001bb80）v4 不慢反快（过去的日子摘要态渲染更少）。
+- **对比度**（新增 `scripts/check-desk-contrast.mjs`：WCAG 2.1 AA，正文 4.5:1、大字与纯符号 3:1，逐层叠祖先背景算实色）：首轮 118 处不达标，根因是全站三级灰（浅 3.3 / 深 3.8:1）、琥珀小字（2.6:1）、深色主色实底白字（3.2:1）。**只在工作台范围内修**（全站令牌不动，免得牵动甘特图）：tokens.css 新增 `--desk-text-tertiary / -warning-text / -danger-text / -accent-text / -success-text / -accent-solid`（深浅各一套，注释写了对比度），`.dk` 上把 `--text-tertiary` 换成达标那档，desk.css 里当字色用的主色 / 琥珀 / 红 / 绿一律换成文字版，主色实底换 `--desk-accent-solid`；计数从禁用灰改三级灰；学习卡次要操作常态不再压到 0.55 透明；@人 头像首字标成装饰（名字就在旁边）。现在周历、月历、待处理、新建卡、收尾面板、人物卡 × 深浅 **12 个场景全部达标**。
+- **动效**：负载条格跟着打勾一起变色（140ms）、时间线「现在」与已过去那段平滑走（300ms），都是功能性的；系统「减弱动效」下一律直接切换（`check-desk-v3` 新增 3 条：减弱动效时 6 类元素过渡为 0、正常时有过渡、勾掉一件 ⇒ 负载条与「今天做完」同步 +1）。
+- **透明（系统真亚克力实机）**：`check-glass` 全过（含桌面深浅进入亚克力、跟主题、失焦壁纸接住、甘特仍实色），实机合成截图看过。
+- **桌面版**：快捷方式直接跑仓库里的 `dist/`（`make-shortcut.ps1`），`electron:build` 即发布，不需要打安装包；构建后 `check-desk-v3-desktop` 全过。
+- **全量回归**：tsc / oxlint 干净；vitest 27 文件 / 418 全绿；`check-desk-v3`、`check-desk-hero`、`check-habits`、`capture-desk`、`check-desk-plan`、`check-people`、`check-notes`、`check-desk-contrast`、`perf-desk --prod`、`check-glass` 全过。`check-desk-pixels.mjs` 的示例数据抽成 `scripts/lib/desk-seed.mjs` 与对比度审计共用。终版截图 `docs/screenshots/desk/v4-final-*.png`（深浅 × 1920/1440/1280、月历、待处理、人物卡、收尾、透明）。
+- **留给负责人决定**：全站其他页面（甘特图、打卡、复盘）的三级灰同样不到 4.5:1，要不要统一提一档另议。

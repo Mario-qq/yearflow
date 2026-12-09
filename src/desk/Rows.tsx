@@ -51,7 +51,7 @@ export function WhoChip({ item }: { item: WorkItem }) {
         useDeskUi.getState().set({ person: { name: item.person!, left: r.left, top: r.bottom }, personLit: item.person!, menu: null });
       }}
     >
-      <span className="av" style={{ '--c': personColor(item.person) } as React.CSSProperties}>
+      <span className="av" aria-hidden style={{ '--c': personColor(item.person) } as React.CSSProperties}>
         {item.person[0]}
       </span>
       {item.person}

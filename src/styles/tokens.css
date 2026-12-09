@@ -70,6 +70,13 @@
   --success-soft: color-mix(in srgb, var(--success) 13%, transparent); /* 工作台：休息日标记、「今天清空了」底 */
   --life: var(--goal-7); /* 工作台「生活」区色（青）：左色条 + 极淡底，不写字；深色主题跟随 --goal-7 */
   --life-soft: color-mix(in srgb, var(--life) 7%, transparent);
+  /* 工作台文字色（v4 V5 对比度审计）：全站三级灰 / 琥珀 / 红 / 主色当小字用时不到 4.5:1，工作台范围内换成这一组 */
+  --desk-text-tertiary: #6b6b75;   /* 白底 5.3:1、--bg-base 4.9:1 */
+  --desk-warning-text: #8f5c00;    /* 白底 5.7:1、15% 琥珀底（补班标记）4.8:1 */
+  --desk-danger-text: #c0392f;     /* 白底 5.2:1 */
+  --desk-accent-text: #3a5ccc;     /* 白底 5.6:1、今天卡淡主色底 5.1:1 */
+  --desk-accent-solid: var(--accent); /* 实底上放白字（角标、月历今天）：白字 4.6:1 */
+  --desk-success-text: #0b6b46;    /* 13% 绿底（收尾面板「今天做完了」）5.2:1 */
   --info: #3a8fd4;
   --text-on-accent: #ffffff;  /* accent/danger 实底上的文字（今天圆底、「今」标签） */
   --white: #ffffff;           /* 纯白（深浅主题同值）：渐变提亮混色、实底上的描边/对勾 */
@@ -232,6 +239,12 @@
   --success: #2cb87f;
   --warning: #e5a63a;
   --danger: #e05d52;
+  --desk-text-tertiary: #9292a0;   /* --bg-panel 5.9:1、浮层底 5.0:1 */
+  --desk-warning-text: var(--warning);
+  --desk-danger-text: #ec6d63;     /* --bg-panel 5.0:1（--danger 只有 4.4） */
+  --desk-accent-text: #7f99f3;     /* 主色淡底的标签上 5.0:1 */
+  --desk-success-text: var(--success);
+  --desk-accent-solid: #4f6bd6;    /* 深色主色太亮，白字只有 3.2:1；实底加深到 4.6:1 */
   --info: #57a8e5;
 
   --shadow-sm:

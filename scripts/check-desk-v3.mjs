@@ -352,6 +352,29 @@ for (const theme of ['dark', 'light']) {
   await ctx.close();
 }
 
+// ── v4 V5：系统「减弱动效」下工作台一律直接切换（负载条格、时间线、勾选都不过渡）──
+{
+  const { ctx, page } = await open('dark', 1440, 900);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const durs = await page.evaluate(() =>
+    ['.dk-load i', '.dk-tl-past', '.dk-tl-now', '.dk-chk', '.dk-row', '.dk-tl-ev .mk'].map((sel) => {
+      const e = document.querySelector(sel);
+      return [sel, e ? getComputedStyle(e).transitionDuration : 'missing'];
+    }),
+  );
+  check('减弱动效：负载条 / 时间线 / 勾选 / 行都不过渡', durs.every(([, d]) => d.split(',').every((x) => parseFloat(x) === 0)), JSON.stringify(durs));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const on = await page.evaluate(() => getComputedStyle(document.querySelector('.dk-load i')).transitionDuration);
+  check('正常情况下负载条格有过渡（跟着打勾变色）', parseFloat(on) > 0, on);
+  // 勾掉一件：今天卡的「做完」数和负载条里的做完格一起 +1
+  const before = await page.evaluate(() => [document.querySelectorAll('.dk-day.today .dk-load i.done').length, document.querySelector('.dk-today-cnt .big').firstChild.textContent.trim()]);
+  await page.locator('.dk-day.today .dk-row', { hasText: '测试新报表' }).locator('.dk-chk').click();
+  await page.waitForTimeout(400);
+  const after = await page.evaluate(() => [document.querySelectorAll('.dk-day.today .dk-load i.done').length, document.querySelector('.dk-today-cnt .big').firstChild.textContent.trim()]);
+  check('勾掉一件 ⇒ 负载条做完格与「今天做完」都 +1', after[0] === before[0] + 1 && Number(after[1]) === Number(before[1]) + 1, `${before} → ${after}`);
+  await ctx.close();
+}
+
 check('无页面错误', errors.length === 0, errors.slice(0, 3).join(' | '));
 await browser.close();
 console.log(fails.length ? `\n${fails.length} 项失败` : '\n全部通过');
