@@ -127,6 +127,11 @@ for (const theme of ['dark', 'light']) {
     const lr = await longRow.evaluate((e) => ({ h: e.getBoundingClientRect().height, t: e.querySelector('.dk-t').scrollWidth - e.querySelector('.dk-t').clientWidth }));
     // v4 今天列加宽后这条在 1440 起放得下一行；断言只锁「不截断」（换行由 overflow-wrap 保证）
     check(`${tag}：长标题不截断`, lr.t <= 0, JSON.stringify(lr));
+    // v4 今日舞台：定时例行（09:00 / 20:00）钉在今天的时间线上，15:00 的「现在」在两者之间
+    const tl = await page.$$eval('.dk-day.today .dk-tl-ev', (els) => els.map((e) => [e.querySelector('b')?.textContent, parseFloat(getComputedStyle(e).getPropertyValue('--x'))]));
+    const nowX = await page.$eval('.dk-day.today .dk-tl-now', (e) => parseFloat(getComputedStyle(e).getPropertyValue('--x'))).catch(() => NaN);
+    check(`${tag}：今日时间线钉上两条定时例行，「现在」在中间`, tl.length === 2 && tl[0][0] === '09:00' && tl[1][0] === '20:00' && tl[0][1] < nowX && nowX < tl[1][1], JSON.stringify({ tl, nowX }));
+    check(`${tag}：别的日子没有时间线`, (await page.locator('.dk-day:not(.today) .dk-tl').count()) === 0);
     await page.screenshot({ path: `${OUT}/v3-week-${theme}-${w}.png` });
     await ctx.close();
   }
@@ -153,6 +158,11 @@ for (const theme of ['dark', 'light']) {
     check('卡片无左色条（学习卡 / 生活区）', [await study.evaluate((e) => getComputedStyle(e).boxShadow), await page.locator('.dk-day.today .dk-zone.life').evaluate((e) => getComputedStyle(e).boxShadow)].every((b) => !/\)\s+[1-9][\d.]*px\s+0px\s+0px\s+0px\s+inset/.test(b))); // 左色条 = x 偏移为正的 inset；顶部 1px 受光（0px 1px … inset）不算
     await page.screenshot({ path: `${OUT}/v3-study-dark.png`, clip: await page.locator('.dk-hero').boundingBox() });
   } else check('学习卡出现（示例目标今天要打卡）', (await page.locator('.dk-h-study .dk-st-line').count()) > 0, '今天没排 → 一行');
+
+  // 点时间线上的点 = 选中下面那一行
+  await page.locator('.dk-day.today .dk-tl-ev', { hasText: '20:00' }).locator('.mk').click();
+  check('点时间线上的点 ⇒ 选中那一行', (await page.locator('.dk-day.today .dk-row.sel', { hasText: '健身 30 分钟' }).count()) === 1);
+  await page.keyboard.press('Escape');
 
   // 鼠标点「新建」能打开（原 bug：点了没反应）
   await page.locator('.dk-fab').click();
@@ -233,8 +243,9 @@ for (const theme of ['dark', 'light']) {
 
   // 拖动设要事（v3.3）：拖进要事区 = 设为那天要事；拖出到工作区 = 移出；拖进别天的（空）要事区 = 挪过去并设要事，一步撤销
   const dragTo = async (rowSel, title, targetSel, during) => {
-    const r = await page.locator(rowSel, { hasText: title }).first().boundingBox();
-    await page.mouse.move(r.x + 40, r.y + r.height / 2);
+    // 从标题处起拖（v4 要事行左边多了编号，固定偏移会按到勾选框上）
+    const r = await page.locator(rowSel, { hasText: title }).first().locator('.dk-t').boundingBox();
+    await page.mouse.move(r.x + 12, r.y + r.height / 2);
     await page.mouse.down();
     await page.mouse.move(r.x + 50, r.y + 20, { steps: 3 });
     const t = await page.locator(targetSel).boundingBox(); // 起拖后空落点才露出来，这时再量

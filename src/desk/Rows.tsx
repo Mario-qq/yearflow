@@ -60,6 +60,17 @@ export function WhoChip({ item }: { item: WorkItem }) {
   );
 }
 
+/** 陈旧度：1、2、≥3 天（次）分别 1–3 颗点 */
+function AgeDots({ n, text }: { n: number; text: string }) {
+  return (
+    <span className="age" title={text} role="img" aria-label={text}>
+      {Array.from({ length: Math.min(3, Math.max(1, n)) }, (_, k) => (
+        <i key={k} />
+      ))}
+    </span>
+  );
+}
+
 interface ItemRowProps {
   item: WorkItem;
   today: string;
@@ -131,8 +142,9 @@ export function ItemRow({ item, today, rolled, compact, inZone, inFocus, showWhe
       );
     }
     const age = rolled ? rolledDays(item, today) : 0;
-    if (age > 0) meta.push(<span key="age" className="age">拖了 {age} 天</span>);
-    else if ((item.deferCount ?? 0) >= 2 && item.status === 'open') meta.push(<span key="defer" className="age">挪过 {item.deferCount} 次</span>);
+    // 拖延 → 陈旧度点（1–3 颗渐淡琥珀点，悬停给原话），不再整句彩字抢眼
+    const stale = age > 0 ? `拖了 ${age} 天` : (item.deferCount ?? 0) >= 2 && item.status === 'open' ? `挪过 ${item.deferCount} 次` : '';
+    if (stale) meta.push(<AgeDots key="age" n={age > 0 ? age : (item.deferCount ?? 0)} text={stale} />);
     if (showWhen) meta.push(<span key="when" className="tnum">{item.date ? relDay(item.date, today) : '待处理'}</span>);
   }
 
@@ -205,7 +217,7 @@ export function RoutineRow({ occ, date, today, inZone }: { occ: RoutineOccurrenc
   const r = occ.routine;
 
   const meta: React.ReactNode[] = [];
-  if (occ.makeup && !occ.movedIn) meta.push(<span key="mk" className="age">补做 · {weekdayCn(occ.origDate)}漏了</span>);
+  if (occ.makeup && !occ.movedIn) meta.push(<span key="mk" className="mk">补做 · {weekdayCn(occ.origDate)}漏了</span>);
   else if (occ.movedIn) meta.push(<span key="mv">从{relDay(occ.origDate, today)}改来</span>);
   if (occ.status === 'skipped') meta.push(<span key="sk">跳过</span>);
   if (r.time) meta.push(<span key="tm" className="tnum">{r.time}</span>);

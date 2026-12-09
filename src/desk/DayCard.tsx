@@ -8,7 +8,9 @@ import type { WorkItem, WorkScope } from '../types/domain';
 import type { DayLoad, RoutineOccurrence } from '../lib/derive/desk';
 import { useStore } from '../store/useStore';
 import { MAX_FOCUS } from '../lib/derive/desk';
+import { toDay } from '../lib/date';
 import { RAIL_DOTS } from './constants';
+import { TodayTimeline } from './TodayTimeline';
 import { isWeekendDate, weekdayCn } from './format';
 import { PastPlanRows, PlanRows } from './PlanSection';
 import { usePlanRows, type PlanRowData } from './usePlanRows';
@@ -98,12 +100,14 @@ function Rail({ data, today }: { data: DayData; today: string }) {
 const LOAD_WORD: Record<DayLoad['level'], string> = { light: '还有余量', normal: '', full: '排满了' };
 
 /** 日胶囊：分段负载条（一件一格）+ 一行余量。过去的日子只画做完的格子 */
-function DayLoadBar({ load, past, total }: { load: DayLoad; past: boolean; total: number }) {
+function DayLoadBar({ load, past, total, today }: { load: DayLoad; past: boolean; total: number; today?: boolean }) {
+  // 今天的事全部处理完：负载条整条变绿，这是全页唯一用绿色的地方
+  const clear = !past && total > 0 && load.open === 0;
   const aria = past
     ? `做完 ${load.done} 件${load.carried ? `，${load.carried} 件挂到了今天` : ''}`
     : `做完 ${load.done} 件，还剩 ${load.open} 件${load.urgent ? `，其中紧急 ${load.urgent}` : ''}${load.soon ? `、尽快 ${load.soon}` : ''}`;
   return (
-    <div className="dk-cap-wrap" role="img" aria-label={aria} title={aria}>
+    <div className={`dk-cap-wrap${clear ? ' clear' : ''}`} role="img" aria-label={aria} title={aria}>
       <div className="dk-load" aria-hidden>
         {load.cells.map((c, k) => (
           <i key={k} className={c} />
@@ -119,10 +123,13 @@ function DayLoadBar({ load, past, total }: { load: DayLoad; past: boolean; total
           <span>空着</span>
         ) : (
           <>
-            <span>
-              <b>{load.done}</b> / {total} 件
-            </span>
-            <span className={`lv ${load.level}`}>{LOAD_WORD[load.level] || `剩 ${load.open}`}</span>
+            {/* 今天的「做完 / 共几件」放大放在卡头右上，这里只说余量 */}
+            {!today && (
+              <span>
+                <b>{load.done}</b> / {total} 件
+              </span>
+            )}
+            <span className={`lv ${clear ? 'clear' : load.level}`}>{clear ? '今天清空了' : LOAD_WORD[load.level] || `剩 ${load.open} 件`}</span>
           </>
         )}
       </div>
@@ -158,11 +165,19 @@ export function DayCard({ data, today, plan, planHidden, rail }: { data: DayData
         <div className="dk-dh-top">
           <span className="dk-dh-num tnum">{Number(date.slice(8, 10))}</span>
           <span className="dk-dh-wd">
-            {isToday ? '今天 · ' : ''}
-            {weekdayCn(date)}
+            {isToday ? `今天 · ${weekdayCn(date)} · 第 ${toDay(date).isoWeek()} 周` : weekdayCn(date)}
           </span>
           {mark && <span className={`dk-mark ${mark.type}`}>{mark.type === 'off' ? '休' : '班'}</span>}
           <span className="dk-grow" />
+          {isToday && (
+            <span className="dk-today-cnt tnum" aria-label={`今天做完 ${count.done} 件，共 ${count.total} 件`}>
+              <span className="big">
+                {count.done}
+                <small> / {count.total}</small>
+              </span>
+              <span className="sub">今天做完</span>
+            </span>
+          )}
           {!past && (
             <button
               type="button"
@@ -191,7 +206,8 @@ export function DayCard({ data, today, plan, planHidden, rail }: { data: DayData
             ⋯
           </button>
         </div>
-        <DayLoadBar load={load} past={past} total={count.total} />
+        <DayLoadBar load={load} past={past} total={count.total} today={isToday} />
+        {isToday && <TodayTimeline data={data} />}
       </div>
       <div className="dk-db">
         {/* 今天及以后每天都有要事区（空的平时藏着，拖动中露出来当落点：拖进来 = 设为那天要事） */}

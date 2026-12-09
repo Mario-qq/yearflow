@@ -67,6 +67,37 @@
   --dk-load-cell-max: 18px;
   --dk-load-cell-r: 2px;
   --dk-cap-gap: 5px; /* 负载条与下面那行余量的间距 */
+  /* 今日舞台（v4 V3）：大号日期、环境光、时间线、要事编号 */
+  --dk-today-num-size: 44px;
+  --dk-today-glow-h: 220px; /* 卡顶主色环境光的纵向半径 */
+  --dk-today-dh-pad-t: 16px;
+  --dk-today-dh-pad-x: 18px;
+  --dk-today-cnt-size: 22px;
+  --dk-tl-h: 54px; /* 时间线整块高：上标签 · 轴 · 下标签 */
+  --dk-tl-ax-y: 26px; /* 轴的纵向位置 */
+  --dk-tl-mk-size: 11px;
+  --dk-tl-mk-ring: 1.75px;
+  --dk-tl-mk-ring-routine: 1.5px;
+  --dk-tl-mk-r-routine: 3px;
+  --dk-tl-past-h: 3px;
+  --dk-tl-lb-up-y: 2px;
+  --dk-tl-lb-down-y: 38px;
+  --dk-tl-lb-lh: 14px;
+  --dk-tl-now-w: 2px;
+  --dk-tl-now-top: 14px;
+  --dk-tl-now-h: 25px;
+  --dk-tl-now-pill-y: 5px;
+  --dk-tl-now-pill-lh: 15px;
+  --dk-tl-now-glow: 0 0 8px color-mix(in srgb, var(--danger) 60%, transparent);
+  --dk-focus-num-w: 34px; /* 要事编号占的左边距 */
+  --dk-focus-num-size: 20px;
+  --dk-focus-num-y: 5px;
+  /* 行尾陈旧度点（拖了 / 挪过 N 次 → 1–3 颗渐淡琥珀点） */
+  --dk-age-dot-size: 4px;
+  --dk-age-dot-gap: 2px;
+  --dk-plan-chk-r: 2px;
+  --dk-plan-chk-scale: 0.86; /* 年度计划的菱形勾：转 45° 后缩一点，和圆勾视觉等大 */
+  --dk-plan-chk-mark-shift: 1px;
   /* 过去的日子（v4 摘要态）：小字单行、小勾 */
   --dk-past-row-pad-y: 3px;
   --dk-past-row-lh: 17px;
@@ -686,7 +717,9 @@
 }
 /* 今天：极淡主色底（实色，sticky 日头 inherit 也对得上）+ 主色细环 + 向下晕开的光 */
 .dk-day.today {
-  background: color-mix(in srgb, var(--accent) 3%, var(--bg-panel));
+  background:
+    radial-gradient(120% var(--dk-today-glow-h) at 30% 0%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 70%),
+    color-mix(in srgb, var(--accent) 2%, var(--bg-panel));
   border-color: color-mix(in srgb, var(--accent) 50%, transparent);
   box-shadow:
     var(--today-glow),
@@ -716,8 +749,36 @@
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
+.dk-day.today .dk-dh {
+  padding: var(--dk-today-dh-pad-t) var(--dk-today-dh-pad-x) 0;
+}
 .dk-day.today .dk-dh-num {
   color: var(--accent);
+  font-size: var(--dk-today-num-size);
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+}
+.dk-today-cnt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  align-self: flex-start;
+  line-height: 1.1;
+}
+.dk-today-cnt .big {
+  font-size: var(--dk-today-cnt-size);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.dk-today-cnt small {
+  font-size: var(--font-13);
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+.dk-today-cnt .sub {
+  font-size: var(--font-11);
+  color: var(--text-tertiary);
 }
 .dk-dh-wd {
   font-size: var(--font-12);
@@ -727,6 +788,130 @@
 .dk-day.today .dk-dh-wd {
   color: var(--accent);
   font-weight: 600;
+  font-size: var(--font-13);
+}
+
+/* ── 今日时间线（会议 = 圆点，定时例行 = 方块；已过去那段主色填；红色「现在」）── */
+.dk-tl {
+  position: relative;
+  height: var(--dk-tl-h);
+  margin: var(--space-3) var(--space-1) 0;
+}
+.dk-tl-ax,
+.dk-tl-past {
+  position: absolute;
+  left: 0;
+  top: var(--dk-tl-ax-y);
+  height: 1px;
+}
+.dk-tl-ax {
+  right: 0;
+  background: var(--border-default);
+}
+.dk-tl-past {
+  height: var(--dk-tl-past-h);
+  margin-top: -1px;
+  border-radius: var(--dk-tl-past-h);
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.dk-tl-ev {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  pointer-events: none;
+}
+.dk-tl-ev > * {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.dk-tl-ev .mk {
+  position: absolute;
+  top: calc(var(--dk-tl-ax-y) - var(--dk-tl-mk-size) / 2);
+  left: calc(var(--x) - var(--dk-tl-mk-size) / 2);
+  width: var(--dk-tl-mk-size);
+  height: var(--dk-tl-mk-size);
+  border-radius: 50%;
+  background: var(--bg-panel);
+  box-shadow: inset 0 0 0 var(--dk-tl-mk-ring) var(--accent);
+  transition: transform var(--dur-fast) var(--ease);
+}
+.dk-tl-ev.routine .mk {
+  border-radius: var(--dk-tl-mk-r-routine);
+  box-shadow: inset 0 0 0 var(--dk-tl-mk-ring-routine) var(--text-tertiary);
+}
+.dk-tl-ev.done .mk {
+  background: color-mix(in srgb, var(--text-tertiary) 60%, transparent);
+  box-shadow: none;
+}
+.dk-tl-ev.next .mk {
+  background: var(--accent);
+}
+.dk-tl-ev:hover .mk {
+  transform: scale(1.25);
+}
+.dk-tl-ev .lb {
+  position: absolute;
+  left: calc(var(--x) - var(--dk-tl-mk-size) / 2);
+  max-width: calc(var(--room) - var(--space-1-5));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--font-11);
+  line-height: var(--dk-tl-lb-lh);
+  color: var(--text-secondary);
+}
+.dk-tl-ev.end .lb {
+  left: auto;
+  right: calc(100% - var(--x) - var(--dk-tl-mk-size) / 2);
+}
+.dk-tl-ev.up .lb {
+  top: var(--dk-tl-lb-up-y);
+}
+.dk-tl-ev.down .lb {
+  top: var(--dk-tl-lb-down-y);
+}
+.dk-tl-ev .lb b {
+  font-weight: 600;
+  color: var(--accent);
+  margin-right: var(--space-1);
+}
+.dk-tl-ev.routine .lb b {
+  color: var(--text-secondary);
+}
+.dk-tl-ev.done .lb,
+.dk-tl-ev.done .lb b {
+  color: var(--text-tertiary);
+}
+.dk-tl-ev:hover .lb {
+  color: var(--text-primary);
+}
+.dk-tl-now {
+  position: absolute;
+  left: var(--x);
+  top: var(--dk-tl-now-top);
+  height: var(--dk-tl-now-h);
+  width: var(--dk-tl-now-w);
+  margin-left: calc(var(--dk-tl-now-w) / -2);
+  border-radius: var(--dk-tl-now-w);
+  background: var(--danger);
+  box-shadow: var(--dk-tl-now-glow);
+  pointer-events: none;
+}
+.dk-tl-now b {
+  position: absolute;
+  top: var(--dk-tl-now-pill-y);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 var(--space-1-5);
+  border-radius: 999px;
+  font-size: var(--font-10);
+  line-height: var(--dk-tl-now-pill-lh);
+  font-weight: 650;
+  white-space: nowrap;
+  color: var(--text-on-accent);
+  background: var(--danger);
 }
 .dk-mark {
   font-size: var(--font-10);
@@ -808,6 +993,14 @@
 .dk-cap .carry {
   color: var(--warning);
 }
+/* 今天清空：整条负载条变绿——全页唯一的绿色 */
+.dk-cap-wrap.clear .dk-load i.done {
+  background: var(--success);
+}
+.dk-cap .lv.clear {
+  color: var(--success);
+  font-weight: 600;
+}
 .dk-db {
   padding: var(--space-1-5) var(--space-1-5) var(--space-3);
   display: flex;
@@ -863,10 +1056,6 @@
   height: var(--dk-past-chk-size);
   margin-top: var(--dk-past-row-pad-y);
   border-width: var(--dk-past-chk-border);
-}
-.dk-day.past .dk-row.done .dk-chk {
-  background: color-mix(in srgb, var(--text-tertiary) 55%, transparent);
-  border-color: transparent;
 }
 .dk-day.past .dk-row.done .dk-chk::after {
   width: var(--dk-past-chk-mark-w);
@@ -1046,17 +1235,17 @@
 }
 .dk-row.u2 .dk-chk {
   border-color: var(--danger);
-  background: var(--danger-soft);
 }
+/* 完成 = 中性灰实心勾（v4：绿色只留给「今天清空」） */
 .dk-row.done .dk-chk {
-  background: var(--success);
-  border-color: var(--success);
+  background: color-mix(in srgb, var(--text-tertiary) 55%, transparent);
+  border-color: transparent;
 }
 .dk-row.done .dk-chk::after {
   content: '';
   width: var(--dk-done-chk-after-w);
   height: var(--dk-done-chk-after-h);
-  border: var(--dk-done-chk-after-border) solid var(--white);
+  border: var(--dk-done-chk-after-border) solid var(--bg-panel);
   border-top: 0;
   border-right: 0;
   transform: rotate(-45deg) translate(0, -1px);
@@ -1064,8 +1253,17 @@
 .dk-row.routine .dk-chk {
   border-radius: var(--radius-sm);
 }
+/* 形状 = 类型：圆 事项 · 方 例行 · 菱形 年度计划 */
 .dk-row.plan .dk-chk {
   border-color: var(--c);
+  border-radius: var(--dk-plan-chk-r);
+  transform: rotate(45deg) scale(var(--dk-plan-chk-scale));
+}
+.dk-row.plan .dk-chk:hover {
+  transform: rotate(45deg) scale(1);
+}
+.dk-row.plan.done .dk-chk::after {
+  transform: rotate(-90deg) translate(var(--dk-plan-chk-mark-shift), 0);
 }
 .dk-row.plan.done .dk-chk {
   background: var(--c);
@@ -1107,15 +1305,41 @@
   font-size: var(--font-11);
   color: var(--text-tertiary);
 }
+/* 行尾分级：只有「今天截止 / 已过截止」用红，其余安静 */
 .dk-m .due {
-  color: var(--warning);
+  color: var(--text-tertiary);
 }
 .dk-m .due.late {
   color: var(--danger);
-  font-weight: 600;
+  font-weight: 500;
 }
+/* 陈旧度点：拖了 / 挪过 1、2、≥3 → 1–3 颗渐淡琥珀点 */
 .dk-m .age {
-  color: var(--warning);
+  display: inline-flex;
+  gap: var(--dk-age-dot-gap);
+  align-items: center;
+}
+.dk-m .age i {
+  width: var(--dk-age-dot-size);
+  height: var(--dk-age-dot-size);
+  border-radius: 50%;
+  background: var(--warning);
+}
+.dk-m .age i:nth-child(2) {
+  opacity: 0.6;
+}
+.dk-m .age i:nth-child(3) {
+  opacity: 0.35;
+}
+.dk-m .mk::before {
+  content: '';
+  display: inline-block;
+  width: var(--dk-age-dot-size);
+  height: var(--dk-age-dot-size);
+  margin-right: var(--space-1);
+  vertical-align: middle;
+  border-radius: 50%;
+  background: var(--warning);
 }
 .dk-m .fo {
   color: var(--accent);
@@ -1132,15 +1356,14 @@
   align-items: center;
   gap: var(--space-1);
   height: var(--dk-who-h);
-  padding: 0 var(--space-1-5) 0 var(--space-0-5);
+  padding: 0;
   border-radius: 999px;
-  background: var(--bg-subtle);
+  background: transparent;
   color: var(--text-secondary);
   font-size: var(--font-11);
   border: 0;
 }
 .dk-who:hover {
-  background: var(--accent-soft);
   color: var(--accent);
 }
 .dk-who .av,
@@ -2304,9 +2527,31 @@
   background: color-mix(in srgb, var(--accent) 12%, transparent);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
+/* 要事编号 1/2/3（Ivy Lee 的先后顺序） */
+.dk-focus {
+  counter-reset: dk-fo;
+}
+.dk-focus .dk-row {
+  counter-increment: dk-fo;
+  padding-left: var(--dk-focus-num-w);
+}
+.dk-focus .dk-row::before {
+  content: counter(dk-fo);
+  position: absolute;
+  left: var(--space-2);
+  top: var(--dk-focus-num-y);
+  font-size: var(--dk-focus-num-size);
+  font-weight: 650;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--accent) 85%, transparent);
+}
+.dk-focus .dk-row.done::before {
+  color: var(--text-disabled);
+}
 .dk-focus .dk-row .dk-t {
-  font-size: var(--font-14);
-  font-weight: 550;
+  font-size: var(--font-15);
+  font-weight: 600;
 }
 .dk-focus .dk-row.done .dk-t {
   font-weight: 400;
