@@ -21,11 +21,14 @@
   --dk-kbd-min-w: 16px;
   --dk-kbd-border-bottom-width: 2px;
 
+  /* 习惯条 7 天小点 */
+  --dk-hb-dot-size: 5px;
+  --dk-hb-dot-gap: 2px;
   /* 头部 */
+  --dk-pace-bar-w: 96px; /* 本周节奏两条细条的长度 */
+  --dk-pace-bar-h: 4px;
+  --dk-pace-row-gap: 3px;
   --dk-hero-pad-t: 14px;
-  --dk-h-cal-w: 44px;
-  --dk-h-cal-m-lh: 15px;
-  --dk-h-cal-d-lh: 30px;
   --dk-h-txt-gap: 5px;
   --dk-pulse-fade-mask: linear-gradient(to right, var(--black) calc(100% - 24px), transparent);
   --dk-pulse-gap: 5px;
@@ -38,10 +41,6 @@
   --dk-h-study-btn-h: 22px;
   --dk-stat-pad-y: 7px;
   --dk-stat-pad-x: 14px;
-  --dk-spark-gap: 3px;
-  --dk-spark-h: 20px;
-  --dk-spark-bar-w: 4px;
-  --dk-spark-bar-r: 2px;
   --dk-ms-gap: 5px;
   --dk-ms-name-max-w: 120px;
 
@@ -66,6 +65,8 @@
   --dk-load-gap: 2px;
   --dk-load-cell-max: 18px;
   --dk-load-cell-r: 2px;
+  --dk-load-mini-h: 3px; /* 月历格里的迷你负载条 */
+  --dk-load-mini-cell-max: 12px;
   --dk-cap-gap: 5px; /* 负载条与下面那行余量的间距 */
   /* 今日舞台（v4 V3）：大号日期、环境光、时间线、要事编号 */
   --dk-today-num-size: 44px;
@@ -357,53 +358,11 @@
   align-items: center;
   gap: var(--space-3);
 }
-/* 日历小牌：上一条强调色写月份，下面大号日期 */
-.dk-h-cal {
-  width: var(--dk-h-cal-w);
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--shadow-sm);
-  text-align: center;
-}
-.dk-h-cal .m {
-  background: var(--accent);
-  color: var(--text-on-accent);
-  font-size: var(--font-10);
-  font-weight: 600;
-  line-height: var(--dk-h-cal-m-lh);
-  letter-spacing: 0.04em;
-}
-.dk-h-cal .d {
-  font-size: var(--font-20);
-  font-weight: 650;
-  line-height: var(--dk-h-cal-d-lh);
-  letter-spacing: -0.02em;
-}
 .dk-h-txt {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--dk-h-txt-gap);
-}
-.dk-h-title {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  white-space: nowrap;
-}
-.dk-h-title .wd {
-  font-size: var(--font-16);
-  font-weight: 650;
-  line-height: 1.2;
-}
-.dk-h-title .wk {
-  font-size: var(--font-12);
-  color: var(--text-tertiary);
 }
 /* 脉搏：一行小药丸，放不下的从右边淡出，不折行 */
 .dk-h-say {
@@ -569,27 +528,63 @@
   color: var(--text-tertiary);
   margin-left: var(--space-1);
 }
-.dk-stat.week {
-  flex-direction: row;
+/* 本周节奏（v4 周脉）：完成进度 vs 工作时间进度两条细条，标题旁一句「超前 / 正合适 / 落后 N%」 */
+.dk-stat .k em {
+  font-style: normal;
+  font-weight: 600;
+  margin-left: var(--space-1);
+  color: var(--text-secondary);
+}
+.dk-stat.pace.ahead .k em {
+  color: var(--accent);
+}
+.dk-stat.pace.behind .k em {
+  color: var(--warning);
+}
+.dk-pace {
+  display: grid;
+  grid-template-columns: auto var(--dk-pace-bar-w) auto;
   align-items: center;
-  gap: var(--space-2-5);
+  column-gap: var(--space-2);
+  row-gap: var(--dk-pace-row-gap);
+  font-size: var(--font-11);
+  color: var(--text-tertiary);
+  line-height: 1.2;
 }
-.dk-spark {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--dk-spark-gap);
-  height: var(--dk-spark-h);
+.dk-pace i {
+  position: relative;
+  height: var(--dk-pace-bar-h);
+  border-radius: var(--dk-pace-bar-h);
+  background: var(--border-subtle);
+  overflow: hidden;
 }
-.dk-spark span {
-  width: var(--dk-spark-bar-w);
-  border-radius: var(--dk-spark-bar-r);
-  background: var(--border-default);
-}
-.dk-spark span.on {
-  background: color-mix(in srgb, var(--accent) 55%, transparent);
-}
-.dk-spark span.today {
+.dk-pace i::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--w);
+  border-radius: inherit;
   background: var(--accent);
+  transition: width var(--dur-progress) var(--ease);
+}
+.dk-pace i.t::after {
+  background: color-mix(in srgb, var(--text-tertiary) 60%, transparent);
+}
+.dk-pace b {
+  font-size: var(--font-12);
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: right;
+}
+.dk-pace b small {
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+/* 脉搏里没有要人动手的事时，一句安静的话 */
+.dk-h-say > span.calm {
+  color: var(--text-tertiary);
+  background: transparent;
+  border-color: transparent;
 }
 .dk-ms {
   display: flex;
@@ -1670,6 +1665,26 @@
 .dk-mc.today {
   border-color: color-mix(in srgb, var(--accent) 45%, transparent);
   box-shadow: var(--dk-mc-today-shadow);
+}
+/* v4：过去的格和周历一样退成背景 */
+.dk-mc.past:not(.out) {
+  background: transparent;
+  border-color: var(--border-subtle);
+}
+.dk-mc.past .dk-mc-n {
+  color: var(--text-tertiary);
+  font-weight: 500;
+}
+.dk-load.mini {
+  height: var(--dk-load-mini-h);
+  gap: var(--dk-load-gap);
+  margin: 0 var(--space-1) var(--space-1);
+}
+.dk-load.mini i {
+  max-width: var(--dk-load-mini-cell-max);
+}
+.dk-mc.past .dk-load i.done {
+  background: color-mix(in srgb, var(--text-tertiary) 70%, transparent);
 }
 .dk-mc-h {
   display: flex;
@@ -3042,37 +3057,52 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* 做了：绿底打勾，退一档 */
+/* v4 习惯条：胶囊底一律安静（和行尾分级同一套）；状态只写在图标、7 天小点与短标记的颜色上 */
 .dk-hb.done {
-  background: var(--success-soft);
-  border-color: transparent;
   color: var(--text-secondary);
 }
 .dk-hb.done .ic {
-  color: var(--success);
+  color: var(--accent);
   font-weight: 700;
-}
-/* 要忍住、今天还守着：安静的底，不抢眼 */
-.dk-hb.avoid.kept {
-  background: var(--bg-subtle);
-  border-color: transparent;
-}
-/* 断了一天：琥珀（今天接上）；连断两天 / 今天破了：红 */
-.dk-hb.b1 {
-  background: var(--warning-soft);
-  border-color: transparent;
 }
 .dk-hb.b1 .h {
   color: var(--warning);
 }
-.dk-hb.b2,
-.dk-hb.slip {
-  background: var(--danger-soft);
-  border-color: transparent;
-}
 .dk-hb.b2 .h,
 .dk-hb.slip .h {
   color: var(--danger);
+}
+.dk-hb.slip .ic {
+  color: var(--danger);
+}
+.dk-hb .tr {
+  display: inline-flex;
+  gap: var(--dk-hb-dot-gap);
+  align-items: center;
+  margin: 0 var(--space-0-5);
+}
+.dk-hb .tr i {
+  width: var(--dk-hb-dot-size);
+  height: var(--dk-hb-dot-size);
+  border-radius: 50%;
+  background: var(--border-default);
+}
+.dk-hb .tr i.done,
+.dk-hb .tr i.kept {
+  background: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+/* 红只留给「要忍住却破了」；要做的那天没做 = 灰色空心，和今天还没做同一种 */
+.dk-hb .tr i.slip {
+  background: var(--danger);
+}
+.dk-hb .tr i.missed,
+.dk-hb .tr i.open {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--text-tertiary);
+}
+.dk-hb .tr i.off {
+  background: var(--border-subtle);
+  transform: scale(0.6);
 }
 .dk-hb.off {
   opacity: 0.5;

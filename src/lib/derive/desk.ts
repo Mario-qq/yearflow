@@ -321,6 +321,50 @@ export function dayLoad(date: string, today: string, day: DayItems, occ: Routine
   return { done, urgent, soon, normal, open, carried: 0, level, cells };
 }
 
+// ── 节奏对比（v4 V4 头部「周脉」）：本周完成进度 vs 本周工作时间进度 ───────────────
+
+/** 一天的工作时段（算「今天过去了多少」用）；时段外按 0 / 1 计 */
+export const PACE_WORK_START = 9 * 60;
+export const PACE_WORK_END = 18 * 60;
+/** 完成比时间超前 ≥ 这么多个百分点 ⇒「超前」；落后 ≥ PACE_BEHIND ⇒「落后」；其余「正合适」 */
+export const PACE_AHEAD = 5;
+export const PACE_BEHIND = 10;
+
+export type PaceState = 'ahead' | 'onTrack' | 'behind' | 'idle';
+
+export interface WeekPace {
+  done: number;
+  total: number;
+  /** 完成进度 0–100 */
+  donePct: number;
+  /** 工作时间进度 0–100：本周工作日里已过去的部分（今天按 9:00–18:00 线性） */
+  timePct: number;
+  /** donePct − timePct（百分点，取整） */
+  delta: number;
+  /** 本周没排事 ⇒ idle */
+  state: PaceState;
+}
+
+/**
+ * 本周节奏：时间只数工作日（遵守休/班标记），所以周末不会让人凭空「落后」；
+ * 本周全是休息日时按自然日算。完成口径同周统计（dayCount 相加）。
+ */
+export function weekPace(monday: string, today: string, nowHm: string, counts: DayCount[], marks: Record<string, DayMark>): WeekPace {
+  const done = counts.reduce((s, c) => s + c.done, 0);
+  const total = counts.reduce((s, c) => s + c.total, 0);
+  const days = Array.from({ length: 7 }, (_, n) => fmtDay(toDay(monday).add(n, 'day')));
+  const work = days.filter((d) => isWorkday(d, marks));
+  const span = work.length ? work : days;
+  const [h, m] = nowHm.split(':').map(Number);
+  const todayFrac = Math.min(1, Math.max(0, (h * 60 + m - PACE_WORK_START) / (PACE_WORK_END - PACE_WORK_START)));
+  const elapsed = span.reduce((s, d) => s + (d < today ? 1 : d === today ? todayFrac : 0), 0);
+  const timePct = Math.round((elapsed / span.length) * 100);
+  const donePct = total ? Math.round((done / total) * 100) : 0;
+  const delta = donePct - timePct;
+  const state: PaceState = total === 0 ? 'idle' : delta >= PACE_AHEAD ? 'ahead' : delta <= -PACE_BEHIND ? 'behind' : 'onTrack';
+  return { done, total, donePct, timePct, delta, state };
+}
+
 // ── 要事（Ivy Lee：每天最多 3 件必须做完的）────────────────────────────
 
 export const MAX_FOCUS = 3;

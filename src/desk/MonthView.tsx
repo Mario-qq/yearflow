@@ -1,6 +1,7 @@
 /**
  * 月历：偶尔看全月、远期排期用。每格列前 3 件未完成 +「+N」，格子之间可以直接拖；
- * 过去的格只显示 ✓ 完成数；点「周 ›」跳回那一周。
+ * 过去的格只显示完成数；点「周 ›」跳回那一周。
+ * v4：每格一条迷你负载条（和周历日胶囊同一套颜色，不画空余格——42 格空框太吵）；过去的格退成背景。
  */
 import { fmtDay, toDay } from '../lib/date';
 import { addDays, weekMonday } from '../lib/derive/desk';
@@ -46,19 +47,28 @@ export function MonthView({ anchor, today, dayOf }: { anchor: string; today: str
           return (
             <div
               key={date}
-              className={['dk-mc', out ? 'out' : '', isWeekendDate(date) ? 'weekend' : '', date === today ? 'today' : ''].join(' ')}
+              className={['dk-mc', out ? 'out' : '', isWeekendDate(date) ? 'weekend' : '', date === today ? 'today' : '', past ? 'past' : ''].join(' ')}
               data-day={date}
             >
               <div className="dk-mc-h">
                 <span className="dk-mc-n tnum">{toDay(date).date() === 1 ? `${toDay(date).month() + 1}月1日` : toDay(date).date()}</span>
                 {mark && <span className={`dk-mark ${mark.type}`}>{mark.type === 'off' ? '休' : '班'}</span>}
                 <span className="dk-mc-c tnum">
-                  {past ? (d.count.done ? `✓ ${d.count.done}` : '') : d.count.total - d.count.done ? `${d.count.total - d.count.done} 件` : ''}
+                  {past ? (d.count.done ? `做完 ${d.count.done}` : '') : d.count.total - d.count.done ? `${d.count.total - d.count.done} 件` : ''}
                 </span>
                 <button type="button" className="dk-mc-go" title="打开这一周" onClick={() => goWeek(date)}>
                   周 ›
                 </button>
               </div>
+              {d.count.total > 0 && (
+                <div className="dk-load mini" aria-hidden>
+                  {d.load.cells
+                    .filter((c) => c !== 'free')
+                    .map((c, k) => (
+                      <i key={k} className={c} />
+                    ))}
+                </div>
+              )}
               {!past &&
                 open.slice(0, MONTH_CELL_ITEMS).map((i) => <ItemRow key={i.id} item={i} today={today} rolled={date === today && i.date !== date} compact />)}
               {!past && more > 0 && (

@@ -119,8 +119,7 @@ html[data-glass] .dk-day.today {
 html[data-glass] .dk-dh {
   background: transparent;
 }
-html[data-glass] .dk-stats,
-html[data-glass] .dk-h-cal {
+html[data-glass] .dk-stats {
   background: var(--gl-card);
   border-color: var(--gl-line);
   box-shadow:

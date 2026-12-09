@@ -58,6 +58,12 @@ function Chip({ v, today }: { v: HabitView; today: string }) {
         {v.state === 'done' ? '✓' : h.icon || (h.kind === 'avoid' ? '⊘' : '○')}
       </span>
       <span className="t">{h.title}</span>
+      {/* v4：最近 7 天一串小点（旧→新，最后一颗是今天），一眼看出连没连上；颜色只在点和短标记上，胶囊底一律安静 */}
+      <span className="tr" aria-hidden>
+        {v.last14.slice(-7).map((s, k) => (
+          <i key={k} className={s} />
+        ))}
+      </span>
       {badge && <span className="h tnum">{badge}</span>}
     </button>
   );

@@ -1,23 +1,24 @@
 /**
- * 头部（一行到底、不折行）：左边日历小牌 + 星期/周次 + 今日脉搏（收尾/要事/@人，只留要人动手的；「紧急处理完」「年度计划还剩」
- * 负责人判没用已删；人际的提醒负责人嫌太显眼，收进工具条「人际」按钮的角标）；
- * 右边学习卡 + 一张安静的统计卡（同高并排）：本周完成环 + 每天完成数小柱、学习周目标点阵、最近两个里程碑倒计时（甘特联动，保留紧迫感）。
+ * 头部（一行到底、不折行）：左边今日脉搏（收尾/要事/@人，只留要人动手的；「紧急处理完」「年度计划还剩」
+ * 负责人判没用已删；人际的提醒负责人嫌太显眼，收进工具条「人际」按钮的角标）。
+ * v4（负责人 12-09）：日历小牌与「星期 · 第几周」收掉——今天那一列已有大号日期与周次。
+ * 右边学习卡 + 一张安静的统计卡（同高并排）：本周节奏（完成进度 vs 工作时间进度，取代被挤坏的每天小柱——每天的量看各列负载条）、
+ * 学习周目标点阵、最近两个里程碑倒计时（甘特联动，保留紧迫感）。
  */
 import { useMemo } from 'react';
 import { useStore } from '../store/useStore';
-import { diffDays, toDay } from '../lib/date';
-import { addDays, followupsByPerson, shutdownDue, weekMonday } from '../lib/derive/desk';
+import { diffDays } from '../lib/date';
+import { addDays, followupsByPerson, shutdownDue, weekMonday, weekPace, type WeekPace } from '../lib/derive/desk';
 import { goalColor } from '../lib/colors';
 import { personColor } from './constants';
-import { weekdayCn } from './format';
 import { useNowHm, type DayData } from './useDeskData';
 import { useDeskUi } from './uiStore';
 import type { WorkItem } from '../types/domain';
 import type { StudyView } from './study';
 import { StudyCard, StudyDots } from './StudyCard';
 
-const RING_R = 15;
-const RING_C = 2 * Math.PI * RING_R;
+const PACE_WORD = (p: WeekPace): string =>
+  p.state === 'idle' ? '本周还没排事' : p.state === 'ahead' ? `超前 ${p.delta}%` : p.state === 'behind' ? `落后 ${-p.delta}%` : '正合适';
 
 export function DeskHero({ today, items, dayOf, study }: { today: string; items: WorkItem[]; dayOf: (d: string) => DayData; study: StudyView }) {
   const milestones = useStore((s) => s.milestones);
@@ -40,10 +41,7 @@ export function DeskHero({ today, items, dayOf, study }: { today: string; items:
 
   const monday = weekMonday(today);
   const week = Array.from({ length: 7 }, (_, n) => dayOf(addDays(monday, n)).count);
-  const done = week.reduce((s, c) => s + c.done, 0);
-  const total = week.reduce((s, c) => s + c.total, 0);
-  const pct = total ? Math.round((done / total) * 100) : 0;
-  const max = Math.max(4, ...week.map((c) => c.done));
+  const pace = weekPace(monday, today, nowHm, week, marks);
 
   const nextMs = useMemo(
     () =>
@@ -54,19 +52,10 @@ export function DeskHero({ today, items, dayOf, study }: { today: string; items:
     [milestones, goals, today],
   );
 
-  const d = toDay(today);
   return (
     <section className="dk-hero">
       <div className="dk-h-main">
-        <div className="dk-h-cal" aria-hidden>
-          <span className="m tnum">{d.month() + 1}月</span>
-          <span className="d tnum">{d.date()}</span>
-        </div>
         <div className="dk-h-txt">
-          <div className="dk-h-title">
-            <span className="wd">{weekdayCn(today)}</span>
-            <span className="wk tnum">第 {d.isoWeek()} 周</span>
-          </div>
           <div className="dk-h-say">
             {sdDue && (
               <span className="sd">
@@ -113,6 +102,7 @@ export function DeskHero({ today, items, dayOf, study }: { today: string; items:
                 那有 {top.items.length} 件要说
               </span>
             )}
+            {!sdDue && doneOn !== today && focus.length === 0 && !top && <span className="calm">按计划推进就好</span>}
           </div>
         </div>
       </div>
@@ -122,39 +112,23 @@ export function DeskHero({ today, items, dayOf, study }: { today: string; items:
           <StudyCard v={study} today={today} dots={false} />
         </div>
         <div className="dk-stats">
-          <div className="dk-stat week" title={`本周完成 ${done} / ${total}`}>
-            <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden>
-              <circle cx="19" cy="19" r={RING_R} fill="none" stroke="var(--border-subtle)" strokeWidth="4" />
-              <circle
-                cx="19"
-                cy="19"
-                r={RING_R}
-                fill="none"
-                stroke="var(--accent)"
-                strokeWidth="4"
-                strokeLinecap="round"
-                strokeDasharray={`${(RING_C * pct) / 100} ${RING_C}`}
-                transform="rotate(-90 19 19)"
-              />
-              <text x="19" y="22.5" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--text-primary)" className="tnum">
-                {pct}%
-              </text>
-            </svg>
-            <div>
-              <div className="k">本周</div>
-              <div className="v tnum">
-                {done}
-                <small>/ {total} 件</small>
-              </div>
+          <div
+            className={`dk-stat pace ${pace.state}`}
+            title={`本周完成 ${pace.done} / ${pace.total} 件（${pace.donePct}%）；工作日时间已过 ${pace.timePct}%（休/班标记算在内，今天按 9:00–18:00）`}
+          >
+            <div className="k">
+              本周节奏 <em>{PACE_WORD(pace)}</em>
             </div>
-            <div className="dk-spark" title="每天完成数">
-              {week.map((c, n) => (
-                <span
-                  key={n}
-                  className={addDays(monday, n) === today ? 'today' : c.done ? 'on' : ''}
-                  style={{ height: Math.max(3, Math.round((c.done / max) * 22)) }}
-                />
-              ))}
+            <div className="dk-pace" aria-hidden>
+              <span>完成</span>
+              <i style={{ '--w': `${pace.donePct}%` } as React.CSSProperties} />
+              <b className="tnum">
+                {pace.done}
+                <small>/{pace.total}</small>
+              </b>
+              <span>时间</span>
+              <i className="t" style={{ '--w': `${pace.timePct}%` } as React.CSSProperties} />
+              <b className="tnum">{pace.timePct}%</b>
             </div>
           </div>
           {study.configured && (

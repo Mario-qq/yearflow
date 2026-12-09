@@ -114,8 +114,11 @@ for (const theme of ['dark', 'light']) {
     check(`${tag}：午休连漏两天 ⇒ 红`, (await cls('午休')).includes('b2'));
     check(`${tag}：喝水今天做了 ⇒ done + 4天`, (await cls('喝够')).includes('done') && (await chip(page, '喝够').innerText()).includes('4天'));
     check(`${tag}：不吃热食 ⇒ 4天`, (await chip(page, '不吃热食').innerText()).includes('4天'));
+    // v4：胶囊底一律安静，状态只写在短标记颜色与 7 天小点上
     const bgs = await page.$$eval('.dk-habits .dk-hb', (els) => els.map((e) => getComputedStyle(e).backgroundColor));
-    check(`${tag}：几种状态底色互不相同（琥珀 / 红 / 绿 / 淡）`, new Set(bgs).size >= 4, bgs.join(' | '));
+    const hues = await page.$$eval('.dk-habits .dk-hb .h', (els) => els.map((e) => getComputedStyle(e).color));
+    check(`${tag}：胶囊底一致、短标记颜色分得出状态（琥珀 / 红 / 灰）`, new Set(bgs).size === 1 && new Set(hues).size >= 3, `${bgs[0]} | ${hues.join(' | ')}`);
+    check(`${tag}：每个胶囊 7 颗最近的小点`, (await page.$$eval('.dk-habits .dk-hb', (els) => els.every((e) => e.querySelectorAll('.tr i').length === 7))));
     const box = await page.$eval('.dk-habits', (d) => {
       const r = d.getBoundingClientRect();
       return [...d.querySelectorAll('.dk-hb, .dk-hb-add')].every((c) => {

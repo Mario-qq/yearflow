@@ -3,6 +3,7 @@ import type { DayMark, Routine, RoutineLog, WorkItem } from '../../types/domain'
 import {
   dayCount,
   dayLoad,
+  weekPace,
   LOAD_MAX_CELLS,
   LOAD_MIN_CELLS,
   dayItemsFrom,
@@ -386,5 +387,34 @@ describe('v4：日胶囊负载条', () => {
     const l = dayLoad('2026-10-20', TODAY, dayOf([], '2026-10-20'), []);
     expect(l.cells).toEqual(Array(LOAD_MIN_CELLS).fill('free'));
     expect(l.level).toBe('light');
+  });
+});
+
+describe('v4：节奏对比（完成进度 vs 工作时间进度）', () => {
+  const MON = '2026-10-12';
+  const c = (done: number, total: number) => ({ done, total });
+  const week = (...cs: [number, number][]) => [...cs.map(([d, t]) => c(d, t)), ...Array(7 - cs.length).fill(c(0, 0))];
+
+  it('周五 13:30：前四个工作日 + 今天一半 ⇒ 时间 90%；完成 25% ⇒ 落后 65', () => {
+    const p = weekPace(MON, TODAY, '13:30', week([2, 2], [2, 2], [1, 4], [0, 4], [0, 8]), NO_MARKS);
+    expect([p.done, p.total, p.donePct, p.timePct, p.delta, p.state]).toEqual([5, 20, 25, 90, -65, 'behind']);
+  });
+
+  it('上班前今天不算过去；下班后算一整天', () => {
+    expect(weekPace(MON, TODAY, '08:00', week([1, 1]), NO_MARKS).timePct).toBe(80);
+    expect(weekPace(MON, TODAY, '19:00', week([1, 1]), NO_MARKS).timePct).toBe(100);
+  });
+
+  it('周末与休息日不算时间：周四标休 ⇒ 工作日只剩 4 天', () => {
+    const p = weekPace(MON, '2026-10-14', '18:00', week([3, 3], [3, 3], [3, 3], [0, 3]), { '2026-10-15': mark('2026-10-15', 'off') });
+    expect(p.timePct).toBe(75); // 周一~周三 3 天 / (周一~周三 + 周五) 4 天
+    expect(p.donePct).toBe(75);
+    expect(p.state).toBe('onTrack');
+  });
+
+  it('超前 / 正合适 / 没排事', () => {
+    expect(weekPace(MON, '2026-10-12', '09:00', week([5, 10]), NO_MARKS).state).toBe('ahead'); // 50% vs 0%
+    expect(weekPace(MON, '2026-10-13', '09:00', week([2, 10]), NO_MARKS).state).toBe('onTrack'); // 20% vs 20%
+    expect(weekPace(MON, TODAY, '12:00', week(), NO_MARKS).state).toBe('idle');
   });
 });
