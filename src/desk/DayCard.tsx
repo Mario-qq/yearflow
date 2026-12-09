@@ -1,13 +1,14 @@
 /**
- * 一天一张卡：卡头 = 大号日期 + 星期 + 完成数 + 2px 进度线；卡身自上而下：
+ * 一天一张卡：卡头 = 日胶囊（大号日期 + 星期 + 分段负载条 + 一行余量）；卡身自上而下：
  * 要事（Ivy Lee，最多 3 件）→ 工作区 → 生活区（淡色底，不写字）→ 年度计划（今天，可收起、可筛选）。学习卡在头部。
  * 做完的就留在原区里打勾显示（一眼看到这周做了什么），不再折叠；只有「不做了」收在卡底。
  * 工作/生活两区都是拖放目标：拖进另一区 = 顺带改范围（拖动中空区也会露出来）。
  */
 import type { WorkItem, WorkScope } from '../types/domain';
-import type { RoutineOccurrence } from '../lib/derive/desk';
+import type { DayLoad, RoutineOccurrence } from '../lib/derive/desk';
 import { useStore } from '../store/useStore';
 import { MAX_FOCUS } from '../lib/derive/desk';
+import { RAIL_DOTS } from './constants';
 import { isWeekendDate, weekdayCn } from './format';
 import { PastPlanRows, PlanRows } from './PlanSection';
 import { usePlanRows, type PlanRowData } from './usePlanRows';
@@ -64,28 +65,73 @@ function openQuickAdd(date: string) {
   useDeskUi.getState().set({ quickAdd: true, qaPreset: { date, scope: isWeekendDate(date) ? 'life' : undefined }, menu: null });
 }
 
-/** 收起的周末：一根窄条（日期 + 件数点），仍是拖放目标；点一下展开周末 */
+/** 收起的周末：一根窄条（日期 + 星期 + 没做的竖排小点，颜色同负载条），仍是拖放目标；点一下展开周末 */
 function Rail({ data, today }: { data: DayData; today: string }) {
-  const { date, count } = data;
-  const left = date < today ? 0 : count.total - count.done;
+  const { date, count, load } = data;
+  const past = date < today;
+  const left = past ? 0 : load.open;
+  const dots = load.cells.filter((c) => c === 'urgent' || c === 'soon' || c === 'open');
   return (
     <button
       type="button"
-      className={['dk-day rail', date < today ? 'past' : ''].join(' ')}
+      className={['dk-day rail', past ? 'past' : ''].join(' ')}
       data-day={date}
-      title={`${weekdayCn(date)} ${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}${left ? ` · ${left} 件没做` : ''}${count.done ? ` · 做完 ${count.done}` : ''}\n点击展开周末`}
+      title={`${weekdayCn(date)} ${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}${left ? ` · ${left} 件没做` : ''}${count.done ? ` · 做完 ${count.done}` : ''}
+点击展开周末`}
       onClick={() => useDeskUi.getState().toggleWeekend()}
     >
       <span className="dk-dh-num tnum">{Number(date.slice(8, 10))}</span>
       <span className="dk-rail-wd">{weekdayCn(date).slice(1)}</span>
-      {left > 0 && <span className="dk-rail-n tnum">{left}</span>}
+      {left > 0 && (
+        <span className="dk-rail-dots" aria-hidden>
+          {dots.slice(0, RAIL_DOTS).map((c, k) => (
+            <i key={k} className={c} />
+          ))}
+        </span>
+      )}
+      {left > RAIL_DOTS && <span className="dk-rail-more tnum">+{left - RAIL_DOTS}</span>}
       {left === 0 && count.done > 0 && <span className="dk-rail-ok" aria-hidden />}
     </button>
   );
 }
 
+const LOAD_WORD: Record<DayLoad['level'], string> = { light: '还有余量', normal: '', full: '排满了' };
+
+/** 日胶囊：分段负载条（一件一格）+ 一行余量。过去的日子只画做完的格子 */
+function DayLoadBar({ load, past, total }: { load: DayLoad; past: boolean; total: number }) {
+  const aria = past
+    ? `做完 ${load.done} 件${load.carried ? `，${load.carried} 件挂到了今天` : ''}`
+    : `做完 ${load.done} 件，还剩 ${load.open} 件${load.urgent ? `，其中紧急 ${load.urgent}` : ''}${load.soon ? `、尽快 ${load.soon}` : ''}`;
+  return (
+    <div className="dk-cap-wrap" role="img" aria-label={aria} title={aria}>
+      <div className="dk-load" aria-hidden>
+        {load.cells.map((c, k) => (
+          <i key={k} className={c} />
+        ))}
+      </div>
+      <div className="dk-cap tnum" aria-hidden>
+        {past ? (
+          <>
+            <span>{load.done ? <>做完 <b>{load.done}</b></> : '没有记录'}</span>
+            {load.carried > 0 && <span className="carry">{load.carried} 件挂到今天</span>}
+          </>
+        ) : total === 0 ? (
+          <span>空着</span>
+        ) : (
+          <>
+            <span>
+              <b>{load.done}</b> / {total} 件
+            </span>
+            <span className={`lv ${load.level}`}>{LOAD_WORD[load.level] || `剩 ${load.open}`}</span>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function DayCard({ data, today, plan, planHidden, rail }: { data: DayData; today: string; plan?: PlanRowData[]; planHidden?: number; rail?: boolean }) {
-  const { date, day, occ, count, focus } = data;
+  const { date, day, occ, count, focus, load } = data;
   const mark = useStore((s) => s.dayMarks[date]);
   const droppedOpen = useDeskUi((s) => s.openFolds.has(date));
   const planFolded = useDeskUi((s) => s.planFolded);
@@ -98,16 +144,13 @@ export function DayCard({ data, today, plan, planHidden, rail }: { data: DayData
   const past = date < today;
   const isToday = date === today;
   const weekend = isWeekendDate(date);
-  const pct = count.total ? Math.round((count.done / count.total) * 100) : 0;
 
   const focusIds = new Set(focus.map((i) => i.id));
   const work = zoneOf('work', data, focusIds, past);
   const life = zoneOf('life', data, focusIds, past);
-  const openN = past ? day.open.length : 0;
   const missed = past ? occ.filter((o) => o.status === 'open' && (o.routine.rule.type === 'weekly' || o.routine.rule.type.startsWith('monthly'))) : [];
   const focusDone = focus.filter((i) => i.status === 'done').length;
   const canPickFocus = isToday && focus.length < MAX_FOCUS && day.rolled.length + day.open.length > focus.filter((i) => i.status === 'open').length;
-  const empty = focus.length === 0 && work.n === 0 && life.n === 0 && day.dropped.length === 0 && openN === 0 && missed.length === 0 && !(isToday && plan?.length) && pastPlan.length === 0;
 
   return (
     <div className={['dk-day', weekend ? 'weekend' : '', past ? 'past' : '', isToday ? 'today' : ''].join(' ')} data-day={date}>
@@ -119,7 +162,7 @@ export function DayCard({ data, today, plan, planHidden, rail }: { data: DayData
             {weekdayCn(date)}
           </span>
           {mark && <span className={`dk-mark ${mark.type}`}>{mark.type === 'off' ? '休' : '班'}</span>}
-          <span className="dk-dh-cnt tnum">{past ? (count.done ? `${count.done} 完成` : '') : count.total ? `${count.done}/${count.total}` : ''}</span>
+          <span className="dk-grow" />
           {!past && (
             <button
               type="button"
@@ -148,9 +191,7 @@ export function DayCard({ data, today, plan, planHidden, rail }: { data: DayData
             ⋯
           </button>
         </div>
-        <div className="dk-dh-prog">
-          <i style={{ width: `${past && count.done ? 100 : pct}%` }} />
-        </div>
+        <DayLoadBar load={load} past={past} total={count.total} />
       </div>
       <div className="dk-db">
         {/* 今天及以后每天都有要事区（空的平时藏着，拖动中露出来当落点：拖进来 = 设为那天要事） */}
@@ -186,7 +227,6 @@ export function DayCard({ data, today, plan, planHidden, rail }: { data: DayData
         )}
         <Zone scope="work" z={work} date={date} today={today} />
         <Zone scope="life" z={life} date={date} today={today} />
-        {openN > 0 && <div className="dk-note">↻ {openN} 件没做完，挂到了今天</div>}
         {missed.length > 0 && <div className="dk-note">↻ {missed.map((o) => o.routine.title).join('、')} 漏了</div>}
         {day.dropped.length > 0 && (
           <>
@@ -224,7 +264,7 @@ export function DayCard({ data, today, plan, planHidden, rail }: { data: DayData
           </div>
         )}
         {pastPlan.length > 0 && <PastPlanRows rows={pastPlan} />}
-        {empty &&<div className="dk-empty">{past ? '—' : '空'}</div>}
+        {/* 空的日子不再放「空 / —」占位：卡头那行已经写了「空着 / 没有记录」 */}
       </div>
     </div>
   );

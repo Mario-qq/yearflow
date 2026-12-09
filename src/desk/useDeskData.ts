@@ -8,6 +8,7 @@ import { todayStr } from '../lib/date';
 import type { WorkItem } from '../types/domain';
 import {
   dayCount,
+  dayLoad,
   dayItemsFrom,
   compareItems,
   effectiveUrgency,
@@ -17,6 +18,7 @@ import {
   routineOccurrencesOn,
   type DayCount,
   type DayItems,
+  type DayLoad,
   type RoutineOccurrence,
 } from '../lib/derive/desk';
 
@@ -53,6 +55,8 @@ export interface DayData {
   hot: number;
   /** 这天的要事（focusOn = 这天；今天含顺延来的）：没做完的在前 */
   focus: WorkItem[];
+  /** 日胶囊负载条（v4）：做完 / 紧急 / 尽快 / 没做 / 空余 */
+  load: DayLoad;
 }
 
 export function useDeskData() {
@@ -76,7 +80,7 @@ export function useDeskData() {
       const focus = (date < today ? day.done : [...day.rolled, ...day.open, ...day.done])
         .filter((i) => isFocusOn(i, date))
         .sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done') || compareItems(a, b, today));
-      return { date, day, occ, count: dayCount(date, today, day, occ), hot, focus };
+      return { date, day, occ, count: dayCount(date, today, day, occ), hot, focus, load: dayLoad(date, today, day, occ) };
     },
     [index, rolled, today, routineList, routineLogs, dayMarks],
   );

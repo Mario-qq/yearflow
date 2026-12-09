@@ -238,6 +238,89 @@ export function dayCount(date: string, today: string, day: DayItems, occ: Routin
   return { done, total: done + open };
 }
 
+// ── 日胶囊负载条（v4 视觉 V2，DESK_SPEC 第十三节第 5 条）──────────────────
+
+/** 负载条一格的状态：做完 / 紧急 / 尽快 / 没做 / 空余（今天和以后至少铺满 LOAD_MIN_CELLS 格，看得出余量） */
+export type LoadCell = 'done' | 'urgent' | 'soon' | 'open' | 'free';
+export type LoadLevel = 'light' | 'normal' | 'full';
+
+/** 今天和以后至少画几格（不足的画成空余格） */
+export const LOAD_MIN_CELLS = 10;
+/** 最多画几格：再多就按比例压缩，免得一格细成一根线 */
+export const LOAD_MAX_CELLS = 24;
+/** 没做的 ≤ 这个数 ⇒「还有余量」 */
+export const LOAD_LIGHT_MAX = 3;
+/** 没做的 ≥ 这个数 ⇒「排满了」 */
+export const LOAD_FULL_MIN = 8;
+
+export interface DayLoad {
+  done: number;
+  urgent: number;
+  soon: number;
+  /** 普通紧急度的没做件数 */
+  normal: number;
+  /** 没做合计（urgent + soon + normal） */
+  open: number;
+  /** 过去的日子：没做完、已挂到今天的事项件数（不画进格子） */
+  carried: number;
+  level: LoadLevel;
+  /** 从左到右：做完 → 紧急 → 尽快 → 没做 → 空余 */
+  cells: LoadCell[];
+}
+
+/** 按比例把各段压进 max 格（最大余数法；有件数的段至少 1 格） */
+function squeeze(parts: [LoadCell, number][], max: number): [LoadCell, number][] {
+  const total = parts.reduce((s, [, n]) => s + n, 0);
+  if (total <= max) return parts;
+  const live = parts.filter(([, n]) => n > 0);
+  const raw = live.map(([c, n]) => [c, (n / total) * max] as const);
+  const out = raw.map(([c, x]) => [c, Math.max(1, Math.floor(x))] as [LoadCell, number]);
+  let left = max - out.reduce((s, [, n]) => s + n, 0);
+  const byRem = raw.map(([, x], i) => [i, x - Math.floor(x)] as const).sort((a, b) => b[1] - a[1]);
+  for (let k = 0; left > 0 && k < byRem.length; k++, left--) out[byRem[k][0]][1]++;
+  for (let i = out.length - 1; left < 0 && i >= 0; i--) {
+    while (left < 0 && out[i][1] > 1) {
+      out[i][1]--;
+      left++;
+    }
+  }
+  return out;
+}
+
+/**
+ * 某天的负载：口径与 dayCount 一致（事项 + 例行；跳过的例行、「不做了」的事项都不算）。
+ * 过去的日子只画做完的格子，没做完的记在 carried（它们已挂到今天）。紧急度按显示口径（effectiveUrgency）。
+ */
+export function dayLoad(date: string, today: string, day: DayItems, occ: RoutineOccurrence[]): DayLoad {
+  const done = day.done.length + occ.filter((o) => o.status === 'done').length;
+  if (date < today) {
+    return { done, urgent: 0, soon: 0, normal: 0, open: 0, carried: day.open.length, level: 'light', cells: squeeze([['done', done]], LOAD_MAX_CELLS).flatMap(([c, n]) => Array<LoadCell>(n).fill(c)) };
+  }
+  let urgent = 0;
+  let soon = 0;
+  let normal = occ.filter((o) => o.status === 'open').length;
+  for (const i of [...day.rolled, ...day.open]) {
+    const u = effectiveUrgency(i, today);
+    if (u === 'urgent') urgent++;
+    else if (u === 'soon') soon++;
+    else normal++;
+  }
+  const open = urgent + soon + normal;
+  const level: LoadLevel = open >= LOAD_FULL_MIN ? 'full' : open <= LOAD_LIGHT_MAX ? 'light' : 'normal';
+  const parts = squeeze(
+    [
+      ['done', done],
+      ['urgent', urgent],
+      ['soon', soon],
+      ['open', normal],
+    ],
+    LOAD_MAX_CELLS,
+  );
+  const cells = parts.flatMap(([c, n]) => Array<LoadCell>(n).fill(c));
+  while (cells.length < LOAD_MIN_CELLS) cells.push('free');
+  return { done, urgent, soon, normal, open, carried: 0, level, cells };
+}
+
 // ── 要事（Ivy Lee：每天最多 3 件必须做完的）────────────────────────────
 
 export const MAX_FOCUS = 3;

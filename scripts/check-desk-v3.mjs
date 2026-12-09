@@ -109,7 +109,8 @@ for (const theme of ['dark', 'light']) {
     const tag = `${theme} ${w}`;
     check(`${tag}：周末默认收成两根窄条`, (await page.locator('.dk-day.rail').count()) === 2);
     const widths = await page.$$eval('.dk-board > .dk-day', (els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
-    check(`${tag}：今天最宽、工作日比原来宽`, widths[3] === Math.max(...widths) && widths[0] > (w - 40) / 8, widths.join(','));
+    // v4 焦点+上下文：今天最宽；过去（周一~三）收窄、比未来的周五窄
+    check(`${tag}：今天最宽、过去收窄`, widths[3] === Math.max(...widths) && widths[0] < widths[4] && widths[0] === widths[2], widths.join(','));
     const overflow = await page.evaluate(() => Math.max(document.documentElement.scrollWidth - innerWidth, ...[...document.querySelectorAll('.dk-board')].map((e) => e.scrollWidth - e.clientWidth)));
     check(`${tag}：无横向溢出`, overflow <= 0, String(overflow));
     check(`${tag}：行上不再写「生活」两个字`, !(await page.$$eval('.dk-m', (els) => els.some((e) => /生活/.test(e.textContent ?? '')))));
@@ -119,12 +120,13 @@ for (const theme of ['dark', 'light']) {
     const iw = order.indexOf('dk-zone');
     check(`${tag}：今天卡自上而下 要事 → 工作 → 生活 → 年度计划`, order[0] === 'dk-focus' && iw > 0 && order.lastIndexOf('dk-plan') === order.length - 1, order.join(' > '));
     const mon = page.locator('.dk-board > .dk-day').first();
-    check(`${tag}：过去的日子做完的全显示（周一 5 件 + 例行）`, (await mon.locator('.dk-row.done').count()) === 6);
+    check(`${tag}：过去的日子做完的全显示（周一 5 件 + 例行）`, (await mon.locator('.dk-zone .dk-row.done').count()) === 6);
     const deco = await page.$eval('.dk-board > .dk-day .dk-row.done .dk-t', (e) => getComputedStyle(e).textDecorationLine);
     check(`${tag}：做完的不划线`, deco === 'none', deco);
     const longRow = page.locator('.dk-day.today .dk-row', { hasText: '审 cpmi310' });
     const lr = await longRow.evaluate((e) => ({ h: e.getBoundingClientRect().height, t: e.querySelector('.dk-t').scrollWidth - e.querySelector('.dk-t').clientWidth }));
-    check(`${tag}：长标题自动换行、不截断`, lr.h > 32 && lr.t <= 0, JSON.stringify(lr));
+    // v4 今天列加宽后这条在 1440 起放得下一行；断言只锁「不截断」（换行由 overflow-wrap 保证）
+    check(`${tag}：长标题不截断`, lr.t <= 0, JSON.stringify(lr));
     await page.screenshot({ path: `${OUT}/v3-week-${theme}-${w}.png` });
     await ctx.close();
   }
@@ -148,7 +150,7 @@ for (const theme of ['dark', 'light']) {
     const sh = (await page.locator('.dk-stats').boundingBox()).height;
     const whyH = await page.locator('.dk-st-why').evaluate((e) => e.getBoundingClientRect().height);
     check('学习卡在头部：和统计卡同高、说明行不折行', Math.abs(h - sh) < 1 && whyH <= 22, `${Math.round(h)} / ${Math.round(sh)} / why ${Math.round(whyH)}`);
-    check('卡片无左色条（学习卡 / 生活区）', [await study.evaluate((e) => getComputedStyle(e).boxShadow), await page.locator('.dk-day.today .dk-zone.life').evaluate((e) => getComputedStyle(e).boxShadow)].every((b) => !/inset/.test(b)));
+    check('卡片无左色条（学习卡 / 生活区）', [await study.evaluate((e) => getComputedStyle(e).boxShadow), await page.locator('.dk-day.today .dk-zone.life').evaluate((e) => getComputedStyle(e).boxShadow)].every((b) => !/\)\s+[1-9][\d.]*px\s+0px\s+0px\s+0px\s+inset/.test(b))); // 左色条 = x 偏移为正的 inset；顶部 1px 受光（0px 1px … inset）不算
     await page.screenshot({ path: `${OUT}/v3-study-dark.png`, clip: await page.locator('.dk-hero').boundingBox() });
   } else check('学习卡出现（示例目标今天要打卡）', (await page.locator('.dk-h-study .dk-st-line').count()) > 0, '今天没排 → 一行');
 

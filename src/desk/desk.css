@@ -61,10 +61,20 @@
   --dk-mark-pad-x: 5px;
   --dk-mark-r: 3px;
   --dk-dh-menu-size: 22px;
-  --dk-dh-prog-h: 2px;
-  --dk-dh-prog-r: 2px;
-  --dk-dh-prog-today-h: 3px;
-  --dk-dh-prog-today-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent);
+  /* 日胶囊（v4）：分段负载条一件一格 */
+  --dk-load-h: 4px;
+  --dk-load-gap: 2px;
+  --dk-load-cell-max: 18px;
+  --dk-load-cell-r: 2px;
+  --dk-cap-gap: 5px; /* 负载条与下面那行余量的间距 */
+  /* 过去的日子（v4 摘要态）：小字单行、小勾 */
+  --dk-past-row-pad-y: 3px;
+  --dk-past-row-lh: 17px;
+  --dk-past-chk-size: 11px;
+  --dk-past-chk-border: 1.25px;
+  --dk-past-chk-mark-w: 4px;
+  --dk-past-chk-mark-h: 2px;
+  --dk-past-chk-mark-border: 1.3px;
   --dk-sec-pad-b: 3px;
   --dk-fold-pad-y: 5px;
 
@@ -184,9 +194,9 @@
   --dk-focus-pick-pad-x: 5px;
 
   /* 收起的周末 */
-  --dk-rail-n-min-w: 18px;
-  --dk-rail-n-h: 18px;
   --dk-rail-ok-size: 6px;
+  --dk-rail-dot-size: 5px; /* 窄条上没做的竖排小点（颜色同负载条） */
+  --dk-rail-dot-gap: 4px;
   --dk-wk-ic-gap: 1.5px;
   --dk-wk-ic-bar-w: 3px;
   --dk-wk-ic-bar-h: 9px;
@@ -701,9 +711,10 @@
   gap: var(--space-2);
 }
 .dk-dh-num {
-  font-size: var(--font-20);
-  font-weight: 650;
+  font-size: var(--font-24);
+  font-weight: 600;
   line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 .dk-day.today .dk-dh-num {
   color: var(--accent);
@@ -730,12 +741,6 @@
   color: var(--warning);
   background: var(--warning-soft);
 }
-.dk-dh-cnt {
-  margin-left: auto;
-  font-size: var(--font-11);
-  color: var(--text-tertiary);
-  white-space: nowrap;
-}
 .dk-dh-menu,
 .dk-dh-add {
   width: var(--dk-dh-menu-size);
@@ -756,42 +761,130 @@
   background: var(--row-hover);
   color: var(--text-primary);
 }
-.dk-dh-prog {
-  height: var(--dk-dh-prog-h);
-  border-radius: var(--dk-dh-prog-r);
-  background: var(--border-subtle);
-  margin: var(--space-2) 0 0;
-  overflow: hidden;
+.dk-cap-wrap {
+  margin-top: var(--space-2-5);
 }
-.dk-dh-prog i {
-  display: block;
-  height: 100%;
-  background: var(--text-tertiary);
-  border-radius: var(--dk-dh-prog-r);
-  transition: width var(--dur-progress) var(--ease);
+.dk-load {
+  display: flex;
+  gap: var(--dk-load-gap);
+  height: var(--dk-load-h);
 }
-.dk-day.today .dk-dh-prog {
-  height: var(--dk-dh-prog-today-h);
-  background: var(--accent-soft);
+.dk-load i {
+  flex: 1 1 0;
+  max-width: var(--dk-load-cell-max);
+  border-radius: var(--dk-load-cell-r);
+  background: var(--border-default);
 }
-.dk-day.today .dk-dh-prog i {
-  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 55%, var(--goal-7)));
-  box-shadow: var(--dk-dh-prog-today-shadow);
+.dk-load i.done {
+  background: color-mix(in srgb, var(--accent) 75%, transparent);
 }
-.dk-day.past .dk-dh-prog i {
-  background: var(--success);
+.dk-day.past .dk-load i.done {
+  background: color-mix(in srgb, var(--text-tertiary) 70%, transparent);
+}
+.dk-load i.urgent {
+  background: var(--danger);
+}
+.dk-load i.soon {
+  background: var(--warning);
+}
+.dk-load i.free {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--border-default);
+}
+.dk-cap {
+  margin-top: var(--dk-cap-gap);
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--font-11);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+.dk-cap b {
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.dk-cap .lv.full,
+.dk-cap .carry {
+  color: var(--warning);
 }
 .dk-db {
   padding: var(--space-1-5) var(--space-1-5) var(--space-3);
   display: flex;
   flex-direction: column;
 }
-.dk-day.past .dk-db {
-  opacity: 0.85;
-  transition: opacity var(--dur-fast) var(--ease);
+/* ── 过去的日子（v4 摘要态）：退成背景——无卡底、列间一道细线、小字单行、行尾全收（悬停看全文） ── */
+.dk-day.past {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: inset 1px 0 0 var(--border-subtle);
+  border-radius: 0;
 }
-.dk-day.past:hover .dk-db {
-  opacity: 1;
+.dk-board > .dk-day.past:first-child {
+  box-shadow: none;
+}
+/* 摘要态很矮，日头不用吸顶；透明才能接住页面底的环境光（实色底会露出一块方块） */
+.dk-day.past .dk-dh {
+  position: static;
+  background: transparent;
+  border-radius: 0;
+}
+.dk-day.past .dk-dh-num {
+  color: var(--text-tertiary);
+  font-weight: 500;
+}
+.dk-day.past .dk-db {
+  padding-top: var(--space-2);
+}
+.dk-day.past .dk-row {
+  min-height: 0;
+  padding: var(--dk-past-row-pad-y) var(--space-2);
+  font-size: var(--font-12);
+  gap: var(--space-1-5);
+}
+.dk-day.past .dk-rb {
+  flex-wrap: nowrap;
+}
+.dk-day.past .dk-t {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: var(--dk-past-row-lh);
+}
+.dk-day.past .dk-m,
+.dk-day.past .dk-imp {
+  display: none;
+}
+.dk-day.past .dk-row.imp .dk-t {
+  font-weight: 400;
+}
+.dk-day.past .dk-chk {
+  width: var(--dk-past-chk-size);
+  height: var(--dk-past-chk-size);
+  margin-top: var(--dk-past-row-pad-y);
+  border-width: var(--dk-past-chk-border);
+}
+.dk-day.past .dk-row.done .dk-chk {
+  background: color-mix(in srgb, var(--text-tertiary) 55%, transparent);
+  border-color: transparent;
+}
+.dk-day.past .dk-row.done .dk-chk::after {
+  width: var(--dk-past-chk-mark-w);
+  height: var(--dk-past-chk-mark-h);
+  border-width: var(--dk-past-chk-mark-border);
+  border-color: var(--bg-base);
+}
+.dk-day.past .dk-row.plan.done .dk-chk {
+  background: color-mix(in srgb, var(--c) 70%, transparent);
+}
+.dk-day.past .dk-zone.life {
+  background: transparent;
+}
+.dk-day.past .dk-plan {
+  border-top-style: dashed;
+}
+.dk-day.past .dk-row:hover {
+  background: var(--row-hover);
 }
 .dk-sec {
   font-size: var(--font-11);
@@ -2238,24 +2331,33 @@
 .dk-rail-wd {
   font-size: var(--font-11);
 }
-.dk-rail-n {
-  min-width: var(--dk-rail-n-min-w);
-  height: var(--dk-rail-n-h);
-  padding: 0 var(--space-1);
-  border-radius: 999px;
+.dk-rail-dots {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dk-rail-dot-gap);
+  margin-top: var(--space-1);
+}
+.dk-rail-dots i {
+  width: var(--dk-rail-dot-size);
+  height: var(--dk-rail-dot-size);
+  border-radius: 50%;
+  background: var(--text-tertiary);
+}
+.dk-rail-dots i.urgent {
+  background: var(--danger);
+}
+.dk-rail-dots i.soon {
+  background: var(--warning);
+}
+.dk-rail-more {
   font-size: var(--font-10);
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-  background: var(--life-soft);
-  color: var(--life);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--life) 40%, transparent);
+  color: var(--text-tertiary);
 }
 .dk-rail-ok {
   width: var(--dk-rail-ok-size);
   height: var(--dk-rail-ok-size);
   border-radius: 50%;
-  background: var(--success);
+  background: color-mix(in srgb, var(--text-tertiary) 70%, transparent);
 }
 /* 工具条「收起/展开周末」：七格小图，周末两格跟着状态变窄 */
 .dk-wk-ic {

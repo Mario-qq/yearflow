@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { DayMark, Routine, RoutineLog, WorkItem } from '../../types/domain';
 import {
   dayCount,
+  dayLoad,
+  LOAD_MAX_CELLS,
+  LOAD_MIN_CELLS,
   dayItemsFrom,
   effectiveUrgency,
   indexItemsByDate,
@@ -327,5 +330,61 @@ describe('v3：重要 / 要事 / 下个工作日 / 收尾', () => {
     expect(shutdownDue({ ...base, doneOn: TODAY })).toBe(false);
     expect(shutdownDue({ ...base, doneOn: '2026-10-15' })).toBe(true);
     expect(shutdownDue({ ...base, today: '2026-10-17' })).toBe(false); // 周六
+  });
+});
+
+describe('v4：日胶囊负载条', () => {
+  const occ = (status: 'open' | 'done' | 'skipped') => ({ routine: routine('r'), origDate: TODAY, status, makeup: false, movedIn: false });
+  const dayOf = (items: WorkItem[], date: string) => dayItemsFrom(indexItemsByDate(items), rolledItems(items, TODAY), date, TODAY);
+
+  it('今天：做完 → 紧急 → 尽快 → 没做 → 空余；顺延来的与例行都算；跳过与不做了不算', () => {
+    const items = [
+      item('d', { date: TODAY, status: 'done' }),
+      item('x', { date: TODAY, status: 'dropped' }),
+      item('u', { date: TODAY, urgency: 'urgent' }),
+      item('late', { date: TODAY, dueDate: '2026-10-15' }), // 已过截止 ⇒ 显示为紧急
+      item('s', { date: TODAY, dueDate: '2026-10-17' }), // 明天截止 ⇒ 至少尽快
+      item('rolled', { date: '2026-10-14' }),
+    ];
+    const l = dayLoad(TODAY, TODAY, dayOf(items, TODAY), [occ('done'), occ('open'), occ('skipped')]);
+    expect([l.done, l.urgent, l.soon, l.normal, l.open]).toEqual([2, 2, 1, 2, 5]);
+    expect(l.cells).toEqual(['done', 'done', 'urgent', 'urgent', 'soon', 'open', 'open', 'free', 'free', 'free']);
+    expect(l.cells).toHaveLength(LOAD_MIN_CELLS);
+    expect(l.level).toBe('normal');
+  });
+
+  it('余量档位：≤3 还有余量，≥8 排满了', () => {
+    const many = (n: number) => Array.from({ length: n }, (_, k) => item(`i${k}`, { date: '2026-10-19' }));
+    expect(dayLoad('2026-10-19', TODAY, dayOf(many(3), '2026-10-19'), []).level).toBe('light');
+    expect(dayLoad('2026-10-19', TODAY, dayOf(many(7), '2026-10-19'), []).level).toBe('normal');
+    expect(dayLoad('2026-10-19', TODAY, dayOf(many(8), '2026-10-19'), []).level).toBe('full');
+  });
+
+  it('过去的日子只画做完的格子，没做完的记成挂到今天、不画空余', () => {
+    const items = [item('a', { date: '2026-10-12', status: 'done' }), item('b', { date: '2026-10-12' }), item('c', { date: '2026-10-12' })];
+    const l = dayLoad('2026-10-12', TODAY, dayOf(items, '2026-10-12'), [occ('done'), occ('open')]);
+    expect(l.cells).toEqual(['done', 'done']);
+    expect(l.carried).toBe(2);
+    expect(l.open).toBe(0);
+  });
+
+  it('件数超过上限按比例压缩，每段至少一格、总格数恰好等于上限', () => {
+    const items = [
+      ...Array.from({ length: 40 }, (_, k) => item(`d${k}`, { date: '2026-10-19', status: 'done' })),
+      item('u', { date: '2026-10-19', urgency: 'urgent' }),
+      ...Array.from({ length: 9 }, (_, k) => item(`o${k}`, { date: '2026-10-19' })),
+    ];
+    const l = dayLoad('2026-10-19', TODAY, dayOf(items, '2026-10-19'), []);
+    expect(l.cells).toHaveLength(LOAD_MAX_CELLS);
+    expect(l.cells.filter((c) => c === 'urgent')).toHaveLength(1);
+    expect(l.cells[0]).toBe('done');
+    expect(l.cells.at(-1)).toBe('open');
+    expect([l.done, l.urgent, l.normal]).toEqual([40, 1, 9]);
+  });
+
+  it('空的未来日子：十格空余', () => {
+    const l = dayLoad('2026-10-20', TODAY, dayOf([], '2026-10-20'), []);
+    expect(l.cells).toEqual(Array(LOAD_MIN_CELLS).fill('free'));
+    expect(l.level).toBe('light');
   });
 });

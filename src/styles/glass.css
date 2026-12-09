@@ -95,6 +95,17 @@ html[data-glass] .dk-day.weekend {
   background: color-mix(in srgb, var(--gl-card) 60%, transparent);
   box-shadow: none;
 }
+/* 过去的日子（v4 摘要态）：只留极淡一层玻璃，退到背景里；sticky 日头跟着透明 */
+html[data-glass] .dk-day.past {
+  background: color-mix(in srgb, var(--gl-card) 60%, transparent);
+  border-color: transparent;
+  box-shadow: none;
+}
+/* 彩色壁纸上三级灰读不清：日期与那行「做完 N」提一档 */
+html[data-glass] .dk-day.past .dk-dh-num,
+html[data-glass] .dk-day.past .dk-cap {
+  color: var(--text-secondary);
+}
 /* 今天：更实的玻璃 + 主色细环，在一排半透明里最先被看见 */
 html[data-glass] .dk-day.today {
   background: var(--gl-card-strong);
