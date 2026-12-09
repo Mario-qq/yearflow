@@ -1180,3 +1180,10 @@ Document PiP 与主页面**同一个 JS realm**，所以旧实现是 `createPort
 - **桌面版**：快捷方式直接跑仓库里的 `dist/`（`make-shortcut.ps1`），`electron:build` 即发布，不需要打安装包；构建后 `check-desk-v3-desktop` 全过。
 - **全量回归**：tsc / oxlint 干净；vitest 27 文件 / 418 全绿；`check-desk-v3`、`check-desk-hero`、`check-habits`、`capture-desk`、`check-desk-plan`、`check-people`、`check-notes`、`check-desk-contrast`、`perf-desk --prod`、`check-glass` 全过。`check-desk-pixels.mjs` 的示例数据抽成 `scripts/lib/desk-seed.mjs` 与对比度审计共用。终版截图 `docs/screenshots/desk/v4-final-*.png`（深浅 × 1920/1440/1280、月历、待处理、人物卡、收尾、透明）。
 - **留给负责人决定**：全站其他页面（甘特图、打卡、复盘）的三级灰同样不到 4.5:1，要不要统一提一档另议。
+
+### v4.1 今天再大一点（2026-12-09，负责人看实机后反馈）
+负责人：「当天这个视图要更多空间、看着顺眼；时间线保留；今天几号、第几周都不用写；其他地方尽量缩小，给今日主视图」。
+- **今天卡头压成一行**：去掉 44px 大号日期与「今天 · 周三 · 第 N 周」，只留一个小小的「今天」+ 负载条 + 余量（排满了 / 剩 N 件 / 清空了）+ 「3/16」做完数，下面紧跟时间线。卡头高度约 190px → 约 95px。
+- **列宽再向今天倾斜**（`COL_FR`）：今天 2.35 → 3fr、过去 0.72 → 0.6fr、未来工作日 1 → 0.9fr；1920 宽下今天那列约 920px（原来约 640px）。
+- **头部 / 工具条压矮**：头部上下内边距 14/12 → 8/8、统计卡内边距 7 → 5、工具条底 10 → 8。
+- **验收**：tsc / oxlint 干净；vitest 418 全绿；`check-desk-v3`、`check-desk-hero`、`check-habits`、`capture-desk`、`check-desk-plan`、`check-people`、`check-desk-contrast` 全过；`electron:build` 后 `check-desk-v3-desktop` 全过。终版截图 `docs/screenshots/desk/v4-final-week-*.png` 已更新。

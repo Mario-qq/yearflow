@@ -367,10 +367,10 @@ for (const theme of ['dark', 'light']) {
   const on = await page.evaluate(() => getComputedStyle(document.querySelector('.dk-load i')).transitionDuration);
   check('正常情况下负载条格有过渡（跟着打勾变色）', parseFloat(on) > 0, on);
   // 勾掉一件：今天卡的「做完」数和负载条里的做完格一起 +1
-  const before = await page.evaluate(() => [document.querySelectorAll('.dk-day.today .dk-load i.done').length, document.querySelector('.dk-today-cnt .big').firstChild.textContent.trim()]);
+  const before = await page.evaluate(() => [document.querySelectorAll('.dk-day.today .dk-load i.done').length, document.querySelector('.dk-today-cnt').firstChild.textContent.trim()]);
   await page.locator('.dk-day.today .dk-row', { hasText: '测试新报表' }).locator('.dk-chk').click();
   await page.waitForTimeout(400);
-  const after = await page.evaluate(() => [document.querySelectorAll('.dk-day.today .dk-load i.done').length, document.querySelector('.dk-today-cnt .big').firstChild.textContent.trim()]);
+  const after = await page.evaluate(() => [document.querySelectorAll('.dk-day.today .dk-load i.done').length, document.querySelector('.dk-today-cnt').firstChild.textContent.trim()]);
   check('勾掉一件 ⇒ 负载条做完格与「今天做完」都 +1', after[0] === before[0] + 1 && Number(after[1]) === Number(before[1]) + 1, `${before} → ${after}`);
   await ctx.close();
 }

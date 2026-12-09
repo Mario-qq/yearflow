@@ -30,7 +30,7 @@
   --dk-pace-bar-w: 96px; /* 本周节奏两条细条的长度 */
   --dk-pace-bar-h: 4px;
   --dk-pace-row-gap: 3px;
-  --dk-hero-pad-t: 14px;
+  --dk-hero-pad-t: 8px;
   --dk-h-txt-gap: 5px;
   --dk-pulse-fade-mask: linear-gradient(to right, var(--black) calc(100% - 24px), transparent);
   --dk-pulse-gap: 5px;
@@ -41,7 +41,7 @@
   --dk-h-study-flex: 340px;
   --dk-h-study-min-w: 220px;
   --dk-h-study-btn-h: 22px;
-  --dk-stat-pad-y: 7px;
+  --dk-stat-pad-y: 5px;
   --dk-stat-pad-x: 14px;
   --dk-ms-gap: 5px;
   --dk-ms-name-max-w: 120px;
@@ -71,11 +71,9 @@
   --dk-load-mini-cell-max: 12px;
   --dk-cap-gap: 5px; /* 负载条与下面那行余量的间距 */
   /* 今日舞台（v4 V3）：大号日期、环境光、时间线、要事编号 */
-  --dk-today-num-size: 44px;
   --dk-today-glow-h: 220px; /* 卡顶主色环境光的纵向半径 */
-  --dk-today-dh-pad-t: 16px;
-  --dk-today-dh-pad-x: 18px;
-  --dk-today-cnt-size: 22px;
+  --dk-today-dh-pad-t: 12px;
+  --dk-today-dh-pad-x: 16px;
   --dk-tl-h: 54px; /* 时间线整块高：上标签 · 轴 · 下标签 */
   --dk-tl-ax-y: 26px; /* 轴的纵向位置 */
   --dk-tl-mk-size: 11px;
@@ -349,7 +347,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  padding: var(--dk-hero-pad-t) var(--dk-pad) var(--space-3);
+  padding: var(--dk-hero-pad-t) var(--dk-pad) var(--space-2);
   flex-shrink: 0;
   min-width: 0;
 }
@@ -619,7 +617,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 0 var(--dk-pad) var(--space-2-5);
+  padding: 0 var(--dk-pad) var(--space-2);
   flex-shrink: 0;
 }
 .dk-arrow {
@@ -749,38 +747,52 @@
 .dk-day.today .dk-dh {
   padding: var(--dk-today-dh-pad-t) var(--dk-today-dh-pad-x) 0;
 }
-.dk-day.today .dk-dh-num {
-  color: var(--desk-accent-text);
-  font-size: var(--dk-today-num-size);
-  font-weight: 650;
-  letter-spacing: -0.04em;
-  line-height: 0.95;
+.dk-day.today .dk-dh-top {
+  align-items: center;
+  gap: var(--space-2-5);
 }
-.dk-today-cnt {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  align-self: flex-start;
-  line-height: 1.1;
-}
-.dk-today-cnt .big {
-  font-size: var(--dk-today-cnt-size);
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
-.dk-today-cnt small {
+.dk-today-tag {
+  flex-shrink: 0;
   font-size: var(--font-13);
-  font-weight: 400;
-  color: var(--text-tertiary);
+  font-weight: 650;
+  color: var(--desk-accent-text);
 }
-.dk-today-cnt .sub {
+.dk-cap-wrap.inline {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+}
+.dk-cap-wrap.inline .dk-load {
+  flex: 1;
+  min-width: 0;
+}
+.dk-cap-lv {
+  flex-shrink: 0;
   font-size: var(--font-11);
   color: var(--text-tertiary);
-}
-.dk-dh-wd {
-  font-size: var(--font-12);
-  color: var(--text-tertiary);
   white-space: nowrap;
+}
+.dk-cap-lv.full {
+  color: var(--desk-warning-text);
+}
+.dk-cap-lv.clear {
+  color: var(--desk-success-text);
+  font-weight: 600;
+}
+.dk-today-cnt {
+  flex-shrink: 0;
+  font-size: var(--font-14);
+  font-weight: 650;
+  line-height: 1;
+}
+.dk-today-cnt small {
+  font-size: var(--font-12);
+  font-weight: 400;
+  color: var(--text-tertiary);
+  margin-left: 1px;
 }
 .dk-day.today .dk-dh-wd {
   color: var(--desk-accent-text);
@@ -792,7 +804,7 @@
 .dk-tl {
   position: relative;
   height: var(--dk-tl-h);
-  margin: var(--space-3) var(--space-1) 0;
+  margin: var(--space-1-5) var(--space-1) 0;
 }
 .dk-tl-ax,
 .dk-tl-past {
