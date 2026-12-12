@@ -3255,8 +3255,8 @@
 }
 .dk-hs-row .g i.off,
 .dk-hs-legend i.off {
-  background: var(--border-subtle);
-  opacity: 0.5;
+  background: var(--border-default);
+  opacity: 0.6;
 }
 .dk-hs-row .g i:last-child {
   outline: 1px solid var(--text-tertiary);
