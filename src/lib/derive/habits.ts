@@ -94,6 +94,33 @@ export function habitViews(habits: Habit[], logs: Record<string, HabitLog>, toda
     .map((h) => habitView(h, logs, today));
 }
 
+export interface HabitHistory {
+  /** 最近 n 天（旧的在前，最后一天是今天） */
+  days: { date: string; state: HabitDay }[];
+  /** 算进完成率的日子：要做的日子；今天只有已经有结果（做了 / 破了）才算 */
+  due: number;
+  /** 其中做到 / 守住的天数 */
+  ok: number;
+}
+
+/** 「习惯执行情况」浮层用：最近 n 天逐日状态 + 完成率分子分母 */
+export function habitHistory(h: Habit, logs: Record<string, HabitLog>, today: string, n: number): HabitHistory {
+  const days: HabitHistory['days'] = [];
+  let due = 0;
+  let good = 0;
+  for (let k = n - 1; k >= 0; k--) {
+    const date = addDays(today, -k);
+    const state = habitDayState(h, logs, date, today);
+    days.push({ date, state });
+    if (state === 'off') continue;
+    // 今天还没过完：没做 / 到现在还守着都不算进分母
+    if (date === today && (state === 'open' || (state === 'kept' && !logs[habitLogId(h.id, date)]))) continue;
+    due++;
+    if (ok(state)) good++;
+  }
+  return { days, due, ok: good };
+}
+
 /**
  * 到点提醒：设了时间、今天要做、过了那个点、今天还没发过 ⇒ 提醒。
  * do 只在还没做时提醒；avoid 在没破时提醒（提醒自己忍住），破了就不再说。

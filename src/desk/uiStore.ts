@@ -55,6 +55,8 @@ interface DeskUi {
   focusPicker: { date: string; left: number; top: number } | null;
   /** 「年度计划显示哪些」浮层（锚在哪儿） */
   planPicker: { left: number; top: number } | null;
+  /** 「习惯执行情况」浮层（习惯条左边的小标记 / H）：left = 左边、bottom = 浮层底边离视口底的距离（往上弹） */
+  habitStats: { left: number; bottom: number } | null;
   /** 哪天点过「收工」（记在本机；头部据此不再提醒） */
   shutdownDoneOn: string | null;
   markShutdownDone: (date: string) => void;
@@ -139,6 +141,7 @@ export const useDeskUi = create<DeskUi>()((set) => ({
   shutdown: false,
   people: null,
   planPicker: null,
+  habitStats: null,
   focusPicker: null,
   shutdownDoneOn: readShutdown(),
   markShutdownDone: (date) => {
@@ -203,9 +206,9 @@ export function hasOverlay(ui: Pick<DeskUi, (typeof OVERLAY_KEYS)[number] | 'edi
 }
 
 /** 点空白可收起的浮层（编辑卡不在内：里面可能有没保存的字，只认 Esc / 取消 / 保存） */
-export const OVERLAY_KEYS = ['menu', 'mover', 'person', 'quickAdd', 'studySetup', 'planPicker', 'focusPicker'] as const;
+export const OVERLAY_KEYS = ['menu', 'mover', 'person', 'quickAdd', 'studySetup', 'planPicker', 'focusPicker', 'habitStats'] as const;
 
 /** 关掉所有浮层（Esc / 点空白） */
 export function closeOverlays(): void {
-  useDeskUi.getState().set({ menu: null, mover: null, person: null, personLit: null, quickAdd: false, qaPreset: null, studySetup: null, editor: null, planPicker: null, focusPicker: null });
+  useDeskUi.getState().set({ menu: null, mover: null, person: null, personLit: null, quickAdd: false, qaPreset: null, studySetup: null, editor: null, planPicker: null, focusPicker: null, habitStats: null });
 }

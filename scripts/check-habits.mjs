@@ -118,7 +118,8 @@ for (const theme of ['dark', 'light']) {
     const bgs = await page.$$eval('.dk-habits .dk-hb', (els) => els.map((e) => getComputedStyle(e).backgroundColor));
     const hues = await page.$$eval('.dk-habits .dk-hb .h', (els) => els.map((e) => getComputedStyle(e).color));
     check(`${tag}：胶囊底一致、短标记颜色分得出状态（琥珀 / 红 / 灰）`, new Set(bgs).size === 1 && new Set(hues).size >= 3, `${bgs[0]} | ${hues.join(' | ')}`);
-    check(`${tag}：每个胶囊 7 颗最近的小点`, (await page.$$eval('.dk-habits .dk-hb', (els) => els.every((e) => e.querySelectorAll('.tr i').length === 7))));
+    check(`${tag}：胶囊里不再有 7 天小点`, (await page.locator('.dk-habits .dk-hb .tr').count()) === 0);
+    check(`${tag}：左边有「执行情况」小标记`, await page.locator('.dk-habits [data-habit-stats]').isVisible());
     const box = await page.$eval('.dk-habits', (d) => {
       const r = d.getBoundingClientRect();
       return [...d.querySelectorAll('.dk-hb, .dk-hb-add')].every((c) => {
@@ -136,6 +137,26 @@ for (const theme of ['dark', 'light']) {
     await page.screenshot({ path: `${OUT}/habits-week-${theme}-${w}.png` });
     const bar = await page.locator('.dk-habits').boundingBox();
     await page.screenshot({ path: `${OUT}/habits-bar-${theme}-${w}.png`, clip: { x: 0, y: bar.y - 60, width: w, height: bar.height + 60 } });
+    // 执行情况浮层：点左边小标记打开，往上弹、在屏内、每个习惯 28 格
+    await page.locator('[data-habit-stats]').click();
+    const hs = page.locator('.dk-pop.dk-hs');
+    check(`${tag}：点小标记打开执行情况`, await hs.isVisible());
+    await page.waitForTimeout(300); // 等弹出动画结束再量
+    const hsBox = await hs.boundingBox();
+    const barTop = (await page.locator('.dk-habits').boundingBox()).y;
+    check(`${tag}：浮层在习惯条上方、屏内`, hsBox.y >= 0 && hsBox.y + hsBox.height <= barTop + 1 && hsBox.x + hsBox.width <= w, JSON.stringify(hsBox));
+    check(`${tag}：5 行 × 28 格`, (await hs.locator('.dk-hs-row').count()) === 5 && (await hs.locator('.dk-hs-row').first().locator('.g i').count()) === 28);
+    const noOverlap = await hs.locator('.dk-hs-row').evaluateAll((rows) => rows.every((r) => r.querySelector('.g i:last-child').getBoundingClientRect().right <= r.querySelector('.r').getBoundingClientRect().left));
+    check(`${tag}：小格不压到完成率`, noOverlap);
+    // 喝水 30 天前开始、只做了最近 4 天（含今天）⇒ 4/28 = 14%
+    check(`${tag}：喝水完成率 14%`, (await hs.locator('.dk-hs-row', { hasText: '喝够' }).locator('.r').innerText()) === '14%');
+    await page.screenshot({ path: `${OUT}/habits-stats-${theme}-${w}.png` });
+    await page.keyboard.press('h');
+    check(`${tag}：按 H 关掉`, (await hs.count()) === 0);
+    await page.keyboard.press('h');
+    check(`${tag}：按 H 打开`, await hs.isVisible());
+    await page.locator('.dk-h-say').click();
+    check(`${tag}：点空白收起`, (await hs.count()) === 0);
     await ctx.close();
   }
 }

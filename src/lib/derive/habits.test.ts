@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Habit, HabitLog } from '../../types/domain';
-import { habitBadge, habitDayState, habitDueOn, habitHint, habitLogId, habitNudgesDue, habitView, habitViews } from './habits';
+import { habitBadge, habitDayState, habitDueOn, habitHint, habitHistory, habitLogId, habitNudgesDue, habitView, habitViews } from './habits';
 
 /* 2026-10 日历参考：10-12 周一 … 10-16 周五 10-17 周六 10-18 周日 10-19 周一（今天） */
 const TODAY = '2026-10-19';
@@ -138,5 +138,20 @@ describe('habitViews / 提醒 / 文案', () => {
     expect(habitBadge(habitView(habit('b', { kind: 'avoid', startDate: '2026-10-16' }), {}, TODAY))).toBe('3天');
     expect(habitBadge(habitView(habit('b', { kind: 'avoid' }), logs('b', { [TODAY]: 'slip' }), TODAY))).toBe('今天破了');
     expect(habitBadge(habitView(habit('a', { daysOfWeek: [2] }), {}, TODAY))).toBe('');
+  });
+});
+
+describe('habitHistory：执行情况浮层', () => {
+  it('最近 n 天旧→新，今天在最后；今天还没做不算进分母', () => {
+    const r = habitHistory(habit('a', { startDate: '2026-10-16' }), logs('a', { '2026-10-16': 'done', '2026-10-18': 'done' }), TODAY, 7);
+    expect(r.days).toHaveLength(7);
+    expect(r.days[6]).toEqual({ date: TODAY, state: 'open' });
+    expect(r.days.slice(0, 3).map((d) => d.state)).toEqual(['off', 'off', 'off']);
+    expect(r).toMatchObject({ due: 3, ok: 2 });
+  });
+  it('忍住类：今天破了算进分母；没破的过去日子算守住', () => {
+    const r = habitHistory(habit('b', { kind: 'avoid', startDate: '2026-10-17' }), logs('b', { [TODAY]: 'slip' }), TODAY, 3);
+    expect(r.days.map((d) => d.state)).toEqual(['kept', 'kept', 'slip']);
+    expect(r).toMatchObject({ due: 3, ok: 2 });
   });
 });

@@ -31,7 +31,7 @@ import { DeskEditorPop } from '../desk/Editors';
 import { usePrepGeneration } from '../people/usePreps';
 import { useStore } from '../store/useStore';
 import { contactStates, DATE_SOON_DAYS, upcomingDates } from '../lib/derive/people';
-import { HabitStrip } from '../desk/Habits';
+import { HabitStats, HabitStrip } from '../desk/Habits';
 import '../desk/desk.css';
 
 // 人际弹窗低频：lazy 分包，点「人际」才拉
@@ -215,6 +215,7 @@ export default function DeskPage() {
       <DeskEditorPop today={today} />
       <FocusPicker today={today} />
       <PlanPicker rows={dueRows} />
+      <HabitStats today={today} />
       <ShutdownSheet today={today} dayOf={dayOf} plan={allPlan} />
       {peopleOpen && (
         <Suspense fallback={null}>

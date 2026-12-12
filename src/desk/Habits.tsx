@@ -7,7 +7,8 @@ import type { Habit } from '../types/domain';
 import { useStore } from '../store/useStore';
 import { createHabit, deleteHabit, saveHabit, setHabitPaused, type HabitDraft } from '../store/habitActions';
 import { openHabitEditor, tapHabit } from './habitCommands';
-import { habitBadge, habitHint, habitViews, type HabitDay, type HabitView } from '../lib/derive/habits';
+import { habitBadge, habitHint, habitHistory, habitViews, type HabitDay, type HabitView } from '../lib/derive/habits';
+import { toDay } from '../lib/date';
 import { toastUndo } from './format';
 import { useDeskUi } from './uiStore';
 
@@ -58,12 +59,6 @@ function Chip({ v, today }: { v: HabitView; today: string }) {
         {v.state === 'done' ? '✓' : h.icon || (h.kind === 'avoid' ? '⊘' : '○')}
       </span>
       <span className="t">{h.title}</span>
-      {/* v4：最近 7 天一串小点（旧→新，最后一颗是今天），一眼看出连没连上；颜色只在点和短标记上，胶囊底一律安静 */}
-      <span className="tr" aria-hidden>
-        {v.last14.slice(-7).map((s, k) => (
-          <i key={k} className={s} />
-        ))}
-      </span>
       {badge && <span className="h tnum">{badge}</span>}
     </button>
   );
@@ -74,6 +69,7 @@ export function HabitStrip({ today }: { today: string }) {
   const habits = useStore((s) => s.habits);
   const logs = useStore((s) => s.habitLogs);
   const views = useMemo(() => habitViews(Object.values(habits), logs, today), [habits, logs, today]);
+  const statsOpen = useDeskUi((s) => Boolean(s.habitStats));
   const add = (e: React.MouseEvent) => {
     e.stopPropagation();
     const r = e.currentTarget.getBoundingClientRect();
@@ -90,13 +86,119 @@ export function HabitStrip({ today }: { today: string }) {
     );
   return (
     <div className="dk-habits" aria-label="今天的习惯">
-      <span className="dk-habits-k">今天的习惯</span>
+      <button
+        type="button"
+        className={`dk-habits-k btn${statsOpen ? ' on' : ''}`}
+        data-habit-stats
+        title="看习惯执行情况（H）"
+        aria-expanded={statsOpen}
+        onClick={(e) => {
+          e.stopPropagation();
+          toggleHabitStats(e.currentTarget);
+        }}
+      >
+        <svg viewBox="0 0 12 12" aria-hidden>
+          <rect x="1" y="1" width="4" height="4" rx="1" />
+          <rect x="7" y="1" width="4" height="4" rx="1" />
+          <rect x="1" y="7" width="4" height="4" rx="1" />
+          <rect x="7" y="7" width="4" height="4" rx="1" className="lo" />
+        </svg>
+        今天的习惯
+      </button>
       {views.map((v) => (
         <Chip key={v.habit.id} v={v} today={today} />
       ))}
       <button type="button" className="dk-hb-add" onClick={add} title="加一个日常习惯" aria-label="加一个日常习惯">
         ＋
       </button>
+    </div>
+  );
+}
+
+
+// ── 习惯执行情况浮层（习惯条左边的小标记 / H）──────────────────────────────
+
+const STATS_DAYS = 28;
+const STATE_TEXT: Record<HabitDay, string> = { done: '做了', kept: '守住', open: '今天还没做', missed: '没做', slip: '破了', off: '不用做' };
+
+/** 开 / 关执行情况浮层；anchor = 习惯条左边那个小标记（快捷键 H 时自己去找） */
+export function toggleHabitStats(anchor?: Element | null): void {
+  const ui = useDeskUi.getState();
+  if (ui.habitStats) return ui.set({ habitStats: null });
+  const el = anchor ?? document.querySelector('[data-habit-stats]');
+  if (!el) return;
+  // 贴着整条习惯条的上沿往上弹（不盖住胶囊）
+  const r = el.getBoundingClientRect();
+  const top = (el.closest('.dk-habits') ?? el).getBoundingClientRect().top;
+  ui.set({ habitStats: { left: r.left, bottom: window.innerHeight - top + 6 }, menu: null });
+}
+
+export function HabitStats({ today }: { today: string }) {
+  const at = useDeskUi((s) => s.habitStats);
+  const habits = useStore((s) => s.habits);
+  const logs = useStore((s) => s.habitLogs);
+  const rows = useMemo(
+    () => (at ? habitViews(Object.values(habits), logs, today).map((v) => ({ v, hist: habitHistory(v.habit, logs, today, STATS_DAYS) })) : []),
+    [at, habits, logs, today],
+  );
+  if (!at) return null;
+  const first = toDay(rows[0]?.hist.days[0]?.date ?? today);
+  return (
+    <div className="dk-pop dk-hs" style={{ left: Math.max(8, at.left), bottom: at.bottom }} onClick={(e) => e.stopPropagation()}>
+      <div className="dk-pop-h">
+        <div>
+          <b>习惯执行情况</b>
+          <small>最近 4 周 · 完成率只算要做的日子</small>
+        </div>
+      </div>
+      <div className="dk-hs-axis tnum" aria-hidden>
+        <span>{`${first.month() + 1}/${first.date()}`}</span>
+        <span>今天</span>
+      </div>
+      <div className="dk-hs-list">
+        {rows.map(({ v, hist }) => {
+          const h = v.habit;
+          const rate = hist.due ? Math.round((hist.ok / hist.due) * 100) : null;
+          return (
+            <div key={h.id} className="dk-hs-row" title={habitHint(v)}>
+              <span className="n">
+                <span className="ic" aria-hidden>
+                  {h.icon || (h.kind === 'avoid' ? '⊘' : '○')}
+                </span>
+                <span className="t">{h.title}</span>
+              </span>
+              <span className="g" aria-label={`最近 ${STATS_DAYS} 天`}>
+                {hist.days.map((d) => (
+                  <i key={d.date} className={d.state} title={`${toDay(d.date).format('M/D')} ${STATE_TEXT[d.state]}`} />
+                ))}
+              </span>
+              <span className={`r tnum${rate !== null && rate < 50 ? ' low' : ''}`}>{rate === null ? '—' : `${rate}%`}</span>
+              <span className="s tnum">{v.streak ? `${v.streak}天` : ''}</span>
+            </div>
+          );
+        })}
+      </div>
+      <div className="dk-pop-foot">
+        <span className="dk-hs-legend">
+          {(
+            [
+              ['done', '做到'],
+              ['missed', '没做'],
+              ['slip', '破了'],
+              ['off', '不用'],
+            ] as const
+          ).map(([c, text]) => (
+            <span key={c}>
+              <i className={c} />
+              {text}
+            </span>
+          ))}
+        </span>
+        <span className="dk-grow" />
+        <button type="button" className="dk-btn ghost" onClick={() => useDeskUi.getState().set({ habitStats: null, drawer: true, drawerTab: 'habits' })}>
+          管理习惯
+        </button>
+      </div>
     </div>
   );
 }

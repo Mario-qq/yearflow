@@ -23,9 +23,13 @@
   --dk-kbd-min-w: 16px;
   --dk-kbd-border-bottom-width: 2px;
 
-  /* 习惯条 7 天小点 */
-  --dk-hb-dot-size: 5px;
-  --dk-hb-dot-gap: 2px;
+  /* 习惯执行情况浮层：4 周小格 */
+  --dk-hs-w: 600px;
+  --dk-hs-cell: 9px;
+  --dk-hs-cell-gap: 2px;
+  --dk-hs-name-w: 140px;
+  --dk-hs-rate-w: 36px;
+  --dk-hs-streak-w: 34px;
   /* 头部 */
   --dk-pace-bar-w: 96px; /* 本周节奏两条细条的长度 */
   --dk-pace-bar-h: 4px;
@@ -3035,6 +3039,35 @@
   color: var(--text-tertiary);
   margin-right: var(--space-1-5);
 }
+/* 左边的小标记：点开 / H 看执行情况 */
+.dk-habits-k.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--dk-hb-h);
+  padding: 0 var(--space-1-5);
+  margin-right: var(--space-0-5);
+  border-radius: var(--radius-md);
+  transition: color var(--dur-zoom) var(--ease), background-color var(--dur-zoom) var(--ease);
+}
+.dk-habits-k.btn svg {
+  width: var(--dk-hb-ic-w);
+  height: var(--dk-hb-ic-w);
+  fill: currentColor;
+  opacity: 0.7;
+}
+.dk-habits-k.btn svg .lo {
+  opacity: 0.4;
+}
+.dk-habits-k.btn:hover,
+.dk-habits-k.btn.on {
+  color: var(--desk-accent-text);
+  background: var(--accent-soft);
+}
+.dk-habits-k.btn:hover svg,
+.dk-habits-k.btn.on svg {
+  opacity: 1;
+}
 .dk-hb {
   display: inline-flex;
   align-items: center;
@@ -3088,35 +3121,6 @@
 .dk-hb.slip .ic {
   color: var(--desk-danger-text);
 }
-.dk-hb .tr {
-  display: inline-flex;
-  gap: var(--dk-hb-dot-gap);
-  align-items: center;
-  margin: 0 var(--space-0-5);
-}
-.dk-hb .tr i {
-  width: var(--dk-hb-dot-size);
-  height: var(--dk-hb-dot-size);
-  border-radius: 50%;
-  background: var(--border-default);
-}
-.dk-hb .tr i.done,
-.dk-hb .tr i.kept {
-  background: color-mix(in srgb, var(--accent) 70%, transparent);
-}
-/* 红只留给「要忍住却破了」；要做的那天没做 = 灰色空心，和今天还没做同一种 */
-.dk-hb .tr i.slip {
-  background: var(--danger);
-}
-.dk-hb .tr i.missed,
-.dk-hb .tr i.open {
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--text-tertiary);
-}
-.dk-hb .tr i.off {
-  background: var(--border-subtle);
-  transform: scale(0.6);
-}
 .dk-hb.off {
   opacity: 0.5;
 }
@@ -3168,9 +3172,132 @@
   background: var(--accent-soft);
   box-shadow: inset 0 0 0 1px var(--accent);
 }
+/* 习惯执行情况浮层：一行一个习惯 = 名字 | 28 天小格 | 完成率 | 连续 */
+.dk-hs {
+  width: min(var(--dk-hs-w), calc(100vw - var(--space-4)));
+  transform-origin: bottom left;
+  animation: dk-pop var(--dur-pop) var(--ease);
+}
+.dk-hs-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 calc(var(--dk-hs-rate-w) + var(--dk-hs-streak-w) + var(--space-2) * 3) 0 calc(var(--dk-hs-name-w) + var(--space-2) * 2);
+  font-size: var(--font-11);
+  color: var(--text-tertiary);
+}
+.dk-hs-list {
+  max-height: 52vh;
+  overflow-y: auto;
+}
+.dk-hs-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+  font-size: var(--font-12);
+}
+.dk-hs-row:hover {
+  background: var(--row-hover);
+}
+.dk-hs-row .n {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: var(--dk-hs-name-w);
+  flex-shrink: 0;
+  min-width: 0;
+}
+.dk-hs-row .ic {
+  width: var(--dk-hb-ic-w);
+  flex-shrink: 0;
+  text-align: center;
+  color: var(--text-tertiary);
+}
+.dk-hs-row .t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dk-hs-row .g {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--dk-hs-cell-gap);
+  min-width: 0;
+}
+.dk-hs-row .g i,
+.dk-hs-legend i {
+  width: var(--dk-hs-cell);
+  height: var(--dk-hs-cell);
+  border-radius: var(--space-0-5);
+  background: var(--border-subtle);
+  flex-shrink: 0;
+}
+.dk-hs-row .g i {
+  flex-shrink: 1;
+  min-width: 0;
+}
+.dk-hs-row .g i.done,
+.dk-hs-row .g i.kept,
+.dk-hs-legend i.done {
+  background: color-mix(in srgb, var(--accent) 75%, transparent);
+}
+.dk-hs-row .g i.slip,
+.dk-hs-legend i.slip {
+  background: var(--danger);
+}
+.dk-hs-row .g i.missed,
+.dk-hs-row .g i.open,
+.dk-hs-legend i.missed {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+.dk-hs-row .g i.off,
+.dk-hs-legend i.off {
+  background: var(--border-subtle);
+  opacity: 0.5;
+}
+.dk-hs-row .g i:last-child {
+  outline: 1px solid var(--text-tertiary);
+  outline-offset: 1px;
+}
+.dk-hs-row .r {
+  width: var(--dk-hs-rate-w);
+  flex-shrink: 0;
+  text-align: right;
+  color: var(--text-secondary);
+}
+.dk-hs-row .r.low {
+  color: var(--desk-warning-text);
+}
+.dk-hs-row .s {
+  width: var(--dk-hs-streak-w);
+  flex-shrink: 0;
+  text-align: right;
+  font-size: var(--font-11);
+  color: var(--text-tertiary);
+}
+.dk-hs-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-11);
+  color: var(--text-tertiary);
+}
+.dk-hs-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-right: var(--space-1-5);
+}
 @media (prefers-reduced-motion: reduce) {
-  .dk-hb {
+  .dk-hb,
+  .dk-habits-k.btn {
     transition: none;
+  }
+  .dk-hs {
+    animation: none;
   }
 }
 

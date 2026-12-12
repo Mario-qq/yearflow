@@ -1,5 +1,5 @@
 /**
- * 工作台键盘（DESK_SPEC §3.5）：N 新建 · I 待处理 · W/M 周/月 · ←/→ 翻页 · T 今天 · S 开始学习 · Esc 取消；
+ * 工作台键盘（DESK_SPEC §3.5）：N 新建 · I 待处理 · W/M 周/月 · ←/→ 翻页 · T 今天 · S 开始学习 · H 习惯执行情况 · Esc 取消；
  * 选中后 Enter 编辑 · D 挪到… · ⇧→ 往后一天 · ⇧W 下周同一天 · ⇧M 下周一 · X 完成 · 1/2/3 紧急度 · * 重要 · F 要事 · Del 删除。
  * Ctrl+Z / / / ? / P 是全局键（App / 番茄钟），这里不占。
  */
@@ -10,6 +10,7 @@ import { completeSelected, moveSelected, openMoverForSelection, selectedItemIds,
 import { closeOverlays, hasOverlay, useDeskUi } from './uiStore';
 import { startStudy, studyNow } from './study';
 import { showToast } from '../lib/toast';
+import { toggleHabitStats } from './Habits';
 
 export function useDeskKeys(today: string, step: (n: number) => void, goToday: () => void): void {
   useEffect(() => {
@@ -89,6 +90,7 @@ export function useDeskKeys(today: string, step: (n: number) => void, goToday: (
       else if (lower === 'w') ui.setView('week');
       else if (lower === 'm') ui.setView('month');
       else if (lower === 't') goToday();
+      else if (lower === 'h') toggleHabitStats();
       else if (lower === 's') {
         if (studyNow(today).running) showToast('正在学，结束后再开下一段');
         else startStudy(today);
