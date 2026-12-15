@@ -5,20 +5,33 @@
  * ③ 挑下个工作日的要事（最多 3 件）
  * 「收工」记在本机（每天一次）；头部到点提醒，桌面版到点发一次通知。每个操作照常进撤销栈。
  */
-import { useMemo } from 'react';
-import { MAX_FOCUS, isFocusOn, nextWorkday, rolledDays } from '../lib/derive/desk';
-import { showToast } from '../lib/toast';
-import { dropItems, moveKeys, toggleItem } from '../store/deskActions';
-import { useStore } from '../store/useStore';
-import { FocusList } from './Pickers';
-import { md, relDay, toastMove, toastUndo, weekdayCn } from './format';
-import type { DayData } from './useDeskData';
-import { useDeskUi } from './uiStore';
-import type { PlanRowData } from './usePlanRows';
+import { useMemo } from "react";
+import {
+  MAX_FOCUS,
+  focusCountOn,
+  nextWorkday,
+  rolledDays,
+} from "../lib/derive/desk";
+import { showToast } from "../lib/toast";
+import { dropItems, moveKeys, toggleItem } from "../store/deskActions";
+import { useStore } from "../store/useStore";
+import { FocusList } from "./Pickers";
+import { md, relDay, toastMove, toastUndo, weekdayCn } from "./format";
+import type { DayData } from "./useDeskData";
+import { useDeskUi } from "./uiStore";
+import type { PlanRowData } from "./usePlanRows";
 
 const close = () => useDeskUi.getState().set({ shutdown: false });
 
-export function ShutdownSheet({ today, dayOf, plan }: { today: string; dayOf: (d: string) => DayData; plan: PlanRowData[] }) {
+export function ShutdownSheet({
+  today,
+  dayOf,
+  plan,
+}: {
+  today: string;
+  dayOf: (d: string) => DayData;
+  plan: PlanRowData[];
+}) {
   const open = useDeskUi((s) => s.shutdown);
   const marks = useStore((s) => s.dayMarks);
   const workItems = useStore((s) => s.workItems);
@@ -30,38 +43,53 @@ export function ShutdownSheet({ today, dayOf, plan }: { today: string; dayOf: (d
   const left = [...t.day.rolled, ...t.day.open];
   const doneTitles = [
     ...t.day.done.map((i) => i.title),
-    ...t.occ.filter((o) => o.status === 'done').map((o) => o.routine.title),
-    ...plan.filter((p) => p.status === 'done' || p.status === 'partial').map((p) => p.taskName),
+    ...t.occ.filter((o) => o.status === "done").map((o) => o.routine.title),
+    ...plan
+      .filter((p) => p.status === "done" || p.status === "partial")
+      .map((p) => p.taskName),
   ];
   const next = nextWorkday(today, marks);
   const rd = relDay(next, today);
-  const nextLabel = rd === '明天' ? `明天（${weekdayCn(next)}）` : rd;
-  const nextFocus = items.filter((i) => isFocusOn(i, next)).length;
+  const nextLabel = rd === "明天" ? `明天（${weekdayCn(next)}）` : rd;
+  const nextFocus = focusCountOn(items, next, today);
 
   const move = (id: string, to: string | null) => {
-    const r = moveKeys([{ type: 'item', id }], to);
+    const r = moveKeys([{ type: "item", id }], to);
     toastMove(to, today, r);
   };
 
   return (
     <div className="dk-modal" onClick={close}>
-      <div className="dk-sd" role="dialog" aria-label="收尾今天" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), close())}>
+      <div
+        className="dk-sd"
+        role="dialog"
+        aria-label="收尾今天"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.key === "Escape" && (e.stopPropagation(), close())}
+      >
         <div className="dk-sd-h">
           <div>
             <b>收尾今天</b>
             <small className="tnum">
-              {Number(today.slice(5, 7))}月{Number(today.slice(8, 10))}日 {weekdayCn(today)} · 给每件没做完的一个去处，然后放心下班
+              {Number(today.slice(5, 7))}月{Number(today.slice(8, 10))}日{" "}
+              {weekdayCn(today)} · 给每件没做完的一个去处，然后放心下班
             </small>
           </div>
           <span className="dk-grow" />
-          <button type="button" className="dk-btn ghost" onClick={close} aria-label="关闭">
+          <button
+            type="button"
+            className="dk-btn ghost"
+            onClick={close}
+            aria-label="关闭"
+          >
             ✕
           </button>
         </div>
 
         <section className="dk-sd-s">
           <div className="dk-sd-k">
-            <span className="no">1</span>今天做完了 <b className="tnum">{doneTitles.length}</b> 件
+            <span className="no">1</span>今天做完了{" "}
+            <b className="tnum">{doneTitles.length}</b> 件
           </div>
           {doneTitles.length > 0 ? (
             <div className="dk-sd-done">
@@ -70,13 +98,16 @@ export function ShutdownSheet({ today, dayOf, plan }: { today: string; dayOf: (d
               ))}
             </div>
           ) : (
-            <div className="dk-empty">今天还没勾掉什么——也没关系，把下面安排好</div>
+            <div className="dk-empty">
+              今天还没勾掉什么——也没关系，把下面安排好
+            </div>
           )}
         </section>
 
         <section className="dk-sd-s">
           <div className="dk-sd-k">
-            <span className="no">2</span>没做完的 <b className="tnum">{left.length}</b> 件
+            <span className="no">2</span>没做完的{" "}
+            <b className="tnum">{left.length}</b> 件
             <span className="dk-grow" />
             {left.length > 1 && (
               <button
@@ -84,7 +115,7 @@ export function ShutdownSheet({ today, dayOf, plan }: { today: string; dayOf: (d
                 className="dk-btn"
                 onClick={() => {
                   const r = moveKeys(
-                    left.map((i) => ({ type: 'item', id: i.id })),
+                    left.map((i) => ({ type: "item", id: i.id })),
                     next,
                   );
                   toastMove(next, today, r);
@@ -96,11 +127,16 @@ export function ShutdownSheet({ today, dayOf, plan }: { today: string; dayOf: (d
           </div>
           {left.length === 0 && <div className="dk-empty ok">都安排好了</div>}
           {left.map((i) => (
-            <div key={i.id} className={`dk-sd-row${i.important ? ' imp' : ''}`}>
+            <div key={i.id} className={`dk-sd-row${i.important ? " imp" : ""}`}>
               <span className="t" title={i.title}>
                 {i.important && <i className="dk-imp" aria-label="重要" />}
                 {i.title}
-                {rolledDays(i, today) > 0 && <small className="tnum"> · 拖了 {rolledDays(i, today)} 天</small>}
+                {rolledDays(i, today) > 0 && (
+                  <small className="tnum">
+                    {" "}
+                    · 拖了 {rolledDays(i, today)} 天
+                  </small>
+                )}
               </span>
               <span className="acts">
                 <button type="button" onClick={() => move(i.id, next)}>
@@ -108,7 +144,14 @@ export function ShutdownSheet({ today, dayOf, plan }: { today: string; dayOf: (d
                 </button>
                 <label className="pick">
                   挑日子
-                  <input type="date" min={today} aria-label="挑日子" onChange={(e) => e.target.value && move(i.id, e.target.value)} />
+                  <input
+                    type="date"
+                    min={today}
+                    aria-label="挑日子"
+                    onChange={(e) =>
+                      e.target.value && move(i.id, e.target.value)
+                    }
+                  />
                 </label>
                 <button type="button" onClick={() => move(i.id, null)}>
                   待处理
@@ -122,7 +165,13 @@ export function ShutdownSheet({ today, dayOf, plan }: { today: string; dayOf: (d
                 >
                   不做了
                 </button>
-                <button type="button" className="ok" title="其实做完了" aria-label="其实做完了" onClick={() => toggleItem(i.id)}>
+                <button
+                  type="button"
+                  className="ok"
+                  title="其实做完了"
+                  aria-label="其实做完了"
+                  onClick={() => toggleItem(i.id)}
+                >
                   ✓
                 </button>
               </span>
@@ -148,14 +197,16 @@ export function ShutdownSheet({ today, dayOf, plan }: { today: string; dayOf: (d
             <input
               type="time"
               className="dk-in tnum"
-              value={shutdownAt ?? ''}
+              value={shutdownAt ?? ""}
               aria-label="收尾提醒时间"
               onChange={(e) => {
                 const s = useStore.getState();
-                s.updateSettings({ desk: { ...s.settings.desk, shutdownAt: e.target.value } });
+                s.updateSettings({
+                  desk: { ...s.settings.desk, shutdownAt: e.target.value },
+                });
               }}
             />
-            {shutdownAt ? '提醒收尾' : '不提醒'}
+            {shutdownAt ? "提醒收尾" : "不提醒"}
           </label>
           <span className="dk-grow" />
           <button type="button" className="dk-btn ghost" onClick={close}>
@@ -167,7 +218,11 @@ export function ShutdownSheet({ today, dayOf, plan }: { today: string; dayOf: (d
             onClick={() => {
               useDeskUi.getState().markShutdownDone(today);
               close();
-              showToast(left.length ? `收工了（还有 ${left.length} 件会顺延到明天）` : '收工了，明天见');
+              showToast(
+                left.length
+                  ? `收工了（还有 ${left.length} 件会顺延到明天）`
+                  : "收工了，明天见",
+              );
             }}
           >
             收工
