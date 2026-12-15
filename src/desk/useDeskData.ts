@@ -2,10 +2,10 @@
  * 工作台的派生数据入口：一次建索引，周历 7 天 / 月历 42 天 / 小月历 35 天共用。
  * 只订阅工作台四张表 + 甘特联动要用的几张，别的表变了不重算。
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useStore } from "../store/useStore";
-import { todayStr } from "../lib/date";
-import type { WorkItem } from "../types/domain";
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useStore } from '../store/useStore';
+import { todayStr } from '../lib/date';
+import type { WorkItem } from '../types/domain';
 import {
   dayCount,
   dayLoad,
@@ -20,16 +20,13 @@ import {
   type DayItems,
   type DayLoad,
   type RoutineOccurrence,
-} from "../lib/derive/desk";
+} from '../lib/derive/desk';
 
 /** 跨午夜自动换「今天」（工作台常开不关） */
 export function useToday(): string {
   const [today, setToday] = useState(todayStr);
   useEffect(() => {
-    const t = setInterval(
-      () => setToday((prev) => (prev === todayStr() ? prev : todayStr())),
-      60_000,
-    );
+    const t = setInterval(() => setToday((prev) => (prev === todayStr() ? prev : todayStr())), 60_000);
     return () => clearInterval(t);
   }, []);
   return today;
@@ -39,7 +36,7 @@ export function useToday(): string {
 export function useNowHm(): string {
   const read = () => {
     const d = new Date();
-    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   };
   const [hm, setHm] = useState(read);
   useEffect(() => {
@@ -77,35 +74,13 @@ export function useDeskData() {
   const dayOf = useCallback(
     (date: string): DayData => {
       const day = dayItemsFrom(index, rolled, date, today);
-      const occ = routineOccurrencesOn(
-        date,
-        today,
-        routineList,
-        routineLogs,
-        dayMarks,
-      );
-      const hot = [...day.open, ...day.rolled].filter(
-        (i) => effectiveUrgency(i, today) === "urgent",
-      ).length;
+      const occ = routineOccurrencesOn(date, today, routineList, routineLogs, dayMarks);
+      const hot = [...day.open, ...day.rolled].filter((i) => effectiveUrgency(i, today) === 'urgent').length;
       // 过去的日子只认做完的要事（没做完的已挂到今天，在那边按普通事项显示）
-      const focus = (
-        date < today ? day.done : [...day.rolled, ...day.open, ...day.done]
-      )
+      const focus = (date < today ? day.done : [...day.rolled, ...day.open, ...day.done])
         .filter((i) => isFocusOn(i, date, today))
-        .sort(
-          (a, b) =>
-            Number(a.status === "done") - Number(b.status === "done") ||
-            compareItems(a, b, today),
-        );
-      return {
-        date,
-        day,
-        occ,
-        count: dayCount(date, today, day, occ),
-        hot,
-        focus,
-        load: dayLoad(date, today, day, occ),
-      };
+        .sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done') || compareItems(a, b, today));
+      return { date, day, occ, count: dayCount(date, today, day, occ), hot, focus, load: dayLoad(date, today, day, occ) };
     },
     [index, rolled, today, routineList, routineLogs, dayMarks],
   );

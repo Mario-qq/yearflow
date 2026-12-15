@@ -2,9 +2,9 @@
  * 工作台的菜单：日卡「⋯」（这天没做完的批量挪 / 全选 / 休班标记）、行右键（事项或例行的一次）、紧急度、年度计划行、习惯胶囊。
  * 菜单定位在屏内夹紧；点外面、Esc 关闭（由 DeskPage 统一处理）。
  */
-import { useLayoutEffect, useRef, useState } from "react";
-import type { Urgency } from "../types/domain";
-import type { MoveHow } from "../lib/derive/desk";
+import { useLayoutEffect, useRef, useState } from 'react';
+import type { Urgency } from '../types/domain';
+import type { MoveHow } from '../lib/derive/desk';
 import {
   deleteItems,
   deleteRoutine,
@@ -15,54 +15,44 @@ import {
   setDayMark,
   setUrgency,
   skipOccurrence,
-} from "../store/deskActions";
-import { useStore } from "../store/useStore";
-import { removeCheckIn, setCheckIn } from "../store/actions";
-import { startPomodoro } from "../pomodoro/api";
-import { useLocate } from "../annual/useLocate";
-import { md, toastMove, toastUndo, weekdayCn } from "./format";
-import { parseKey, parseKeys } from "./keys";
-import {
-  openMoverFor,
-  selectedItemIds,
-  toggleFocus,
-  toggleImportant,
-  undoneKeysOf,
-} from "./commands";
-import { setPlanHidden } from "./pickModel";
-import { showToast } from "../lib/toast";
-import { selectOnly } from "./selection";
-import type { DayData } from "./useDeskData";
-import { useDeskUi } from "./uiStore";
-import { openHabitEditor, tapHabit } from "./habitCommands";
-import {
-  deleteHabit,
-  setHabitPaused,
-  toggleHabitLog,
-} from "../store/habitActions";
-import { habitLogId } from "../lib/derive/habits";
-import { addDays, focusDayOf } from "../lib/derive/desk";
+} from '../store/deskActions';
+import { useStore } from '../store/useStore';
+import { removeCheckIn, setCheckIn } from '../store/actions';
+import { startPomodoro } from '../pomodoro/api';
+import { useLocate } from '../annual/useLocate';
+import { md, toastMove, toastUndo, weekdayCn } from './format';
+import { parseKey, parseKeys } from './keys';
+import { openMoverFor, selectedItemIds, toggleFocus, toggleImportant, undoneKeysOf } from './commands';
+import { setPlanHidden } from './pickModel';
+import { showToast } from '../lib/toast';
+import { selectOnly } from './selection';
+import type { DayData } from './useDeskData';
+import { useDeskUi } from './uiStore';
+import { openHabitEditor, tapHabit } from './habitCommands';
+import { deleteHabit, setHabitPaused, toggleHabitLog } from '../store/habitActions';
+import { habitLogId } from '../lib/derive/habits';
+import { addDays, focusDayOf } from '../lib/derive/desk';
 
 const URGENCY: { u: Urgency; label: string; key: string }[] = [
-  { u: "urgent", label: "紧急", key: "1" },
-  { u: "soon", label: "尽快", key: "2" },
-  { u: "normal", label: "普通", key: "3" },
+  { u: 'urgent', label: '紧急', key: '1' },
+  { u: 'soon', label: '尽快', key: '2' },
+  { u: 'normal', label: '普通', key: '3' },
 ];
 
 const close = () => useDeskUi.getState().set({ menu: null });
 
 /** 用隐藏的原生日期框选日子（截止日） */
 function pickDate(initial: string, onPick: (d: string) => void) {
-  const input = document.createElement("input");
-  input.type = "date";
+  const input = document.createElement('input');
+  input.type = 'date';
   input.value = initial;
-  input.style.cssText = "position:fixed;left:-999px;top:0;opacity:0";
+  input.style.cssText = 'position:fixed;left:-999px;top:0;opacity:0';
   document.body.appendChild(input);
-  input.addEventListener("change", () => {
+  input.addEventListener('change', () => {
     if (input.value) onPick(input.value);
     input.remove();
   });
-  input.addEventListener("blur", () => setTimeout(() => input.remove(), 0));
+  input.addEventListener('blur', () => setTimeout(() => input.remove(), 0));
   try {
     input.showPicker();
   } catch {
@@ -70,13 +60,7 @@ function pickDate(initial: string, onPick: (d: string) => void) {
   }
 }
 
-export function DeskMenus({
-  today,
-  dayOf,
-}: {
-  today: string;
-  dayOf: (d: string) => DayData;
-}) {
+export function DeskMenus({ today, dayOf }: { today: string; dayOf: (d: string) => DayData }) {
   const menu = useDeskUi((s) => s.menu);
   const workItems = useStore((s) => s.workItems);
   const routines = useStore((s) => s.routines);
@@ -93,21 +77,15 @@ export function DeskMenus({
     const el = ref.current;
     if (!menu || !el) return setPos(null);
     setPos({
-      left: Math.max(
-        8,
-        Math.min(menu.x, window.innerWidth - el.offsetWidth - 8),
-      ),
-      top: Math.max(
-        8,
-        Math.min(menu.y, window.innerHeight - el.offsetHeight - 8),
-      ),
+      left: Math.max(8, Math.min(menu.x, window.innerWidth - el.offsetWidth - 8)),
+      top: Math.max(8, Math.min(menu.y, window.innerHeight - el.offsetHeight - 8)),
     });
   }, [menu]);
 
   if (!menu) return null;
   let content: React.ReactNode = null;
 
-  if (menu.kind === "urgency") {
+  if (menu.kind === 'urgency') {
     content = URGENCY.map(({ u, label, key }) => (
       <button
         key={u}
@@ -125,10 +103,10 @@ export function DeskMenus({
     ));
   }
 
-  if (menu.kind === "plan") {
+  if (menu.kind === 'plan') {
     const { goalId, taskId, status, recordId } = menu;
-    const taskName = tasks[taskId]?.name ?? "";
-    const mark = (s: "done" | "partial" | "skipped", text: string) => {
+    const taskName = tasks[taskId]?.name ?? '';
+    const mark = (s: 'done' | 'partial' | 'skipped', text: string) => {
       setCheckIn({ goalId, taskId, date: today, status: s });
       close();
       toastUndo(`${taskName}：${text}`);
@@ -137,16 +115,16 @@ export function DeskMenus({
     content = (
       <>
         <div className="lbl">
-          年度计划 · {goals[goalId]?.name ?? ""} · {taskName}
+          年度计划 · {goals[goalId]?.name ?? ''} · {taskName}
         </div>
-        <button type="button" onClick={() => mark("done", "完成")}>
-          完成{tick("done")}
+        <button type="button" onClick={() => mark('done', '完成')}>
+          完成{tick('done')}
         </button>
-        <button type="button" onClick={() => mark("partial", "做了一点")}>
-          做了一点{tick("partial")}
+        <button type="button" onClick={() => mark('partial', '做了一点')}>
+          做了一点{tick('partial')}
         </button>
-        <button type="button" onClick={() => mark("skipped", "今天跳过")}>
-          今天跳过{tick("skipped")}
+        <button type="button" onClick={() => mark('skipped', '今天跳过')}>
+          今天跳过{tick('skipped')}
         </button>
         {recordId && (
           <button
@@ -161,36 +139,23 @@ export function DeskMenus({
           </button>
         )}
         <hr />
-        {status !== "done" && status !== "skipped" && (
-          <button
-            type="button"
-            onClick={() => (startPomodoro({ goalId, taskId }), close())}
-          >
+        {status !== 'done' && status !== 'skipped' && (
+          <button type="button" onClick={() => (startPomodoro({ goalId, taskId }), close())}>
             开始专注<span>结束自动打卡</span>
           </button>
         )}
-        <button
-          type="button"
-          onClick={() => (
-            close(),
-            locateTask(taskId, Number(today.slice(0, 4)))
-          )}
-        >
+        <button type="button" onClick={() => (close(), locateTask(taskId, Number(today.slice(0, 4))))}>
           在甘特图中打开
         </button>
         <hr />
         <button
           type="button"
           onClick={() => {
-            const prev =
-              useStore.getState().settings.desk.planHiddenTasks ?? [];
+            const prev = useStore.getState().settings.desk.planHiddenTasks ?? [];
             setPlanHidden({ tasks: [...new Set([...prev, taskId])] });
             close();
             // 显示偏好不进撤销栈（本机设置），撤销按钮直接还原名单
-            showToast(`工作台不再显示「${taskName}」`, {
-              label: "撤销",
-              run: () => setPlanHidden({ tasks: prev }),
-            });
+            showToast(`工作台不再显示「${taskName}」`, { label: '撤销', run: () => setPlanHidden({ tasks: prev }) });
           }}
         >
           不在工作台显示<span>这个任务</span>
@@ -198,23 +163,19 @@ export function DeskMenus({
         <button
           type="button"
           onClick={() => {
-            const prev =
-              useStore.getState().settings.desk.planHiddenGoals ?? [];
+            const prev = useStore.getState().settings.desk.planHiddenGoals ?? [];
             setPlanHidden({ goals: [...new Set([...prev, goalId])] });
             close();
-            showToast(`工作台不再显示「${goals[goalId]?.name ?? ""}」的任务`, {
-              label: "撤销",
-              run: () => setPlanHidden({ goals: prev }),
-            });
+            showToast(`工作台不再显示「${goals[goalId]?.name ?? ''}」的任务`, { label: '撤销', run: () => setPlanHidden({ goals: prev }) });
           }}
         >
-          不显示整个目标<span>{goals[goalId]?.name ?? ""}</span>
+          不显示整个目标<span>{goals[goalId]?.name ?? ''}</span>
         </button>
       </>
     );
   }
 
-  if (menu.kind === "day") {
+  if (menu.kind === 'day') {
     const d = dayOf(menu.date);
     const keys = undoneKeysOf(d, today);
     const mv = (how: MoveHow) => {
@@ -230,13 +191,13 @@ export function DeskMenus({
         </div>
         {keys.length > 0 && (
           <>
-            <button type="button" onClick={() => mv("tomorrow")}>
+            <button type="button" onClick={() => mv('tomorrow')}>
               全部挪到明天
             </button>
-            <button type="button" onClick={() => mv("nextMonday")}>
+            <button type="button" onClick={() => mv('nextMonday')}>
               全部挪到下周一
             </button>
-            <button type="button" onClick={() => mv("sameDayNextWeek")}>
+            <button type="button" onClick={() => mv('sameDayNextWeek')}>
               全部挪到下周同一天
             </button>
             <button
@@ -251,27 +212,18 @@ export function DeskMenus({
             <hr />
           </>
         )}
-        {mark?.type !== "off" && (
-          <button
-            type="button"
-            onClick={() => (setDayMark(menu.date, "off"), close())}
-          >
+        {mark?.type !== 'off' && (
+          <button type="button" onClick={() => (setDayMark(menu.date, 'off'), close())}>
             标为休息日<span>工作例行不出现</span>
           </button>
         )}
-        {mark?.type !== "work" && (
-          <button
-            type="button"
-            onClick={() => (setDayMark(menu.date, "work"), close())}
-          >
+        {mark?.type !== 'work' && (
+          <button type="button" onClick={() => (setDayMark(menu.date, 'work'), close())}>
             标为补班日<span>工作例行照常</span>
           </button>
         )}
         {mark && (
-          <button
-            type="button"
-            onClick={() => (setDayMark(menu.date, null), close())}
-          >
+          <button type="button" onClick={() => (setDayMark(menu.date, null), close())}>
             清除休/班标记
           </button>
         )}
@@ -279,7 +231,7 @@ export function DeskMenus({
     );
   }
 
-  if (menu.kind === "row") {
+  if (menu.kind === 'row') {
     const k = parseKey(menu.key);
     const sel = useDeskUi.getState().sel;
     const multi = sel.size > 1;
@@ -287,16 +239,13 @@ export function DeskMenus({
       <button
         type="button"
         onClick={() => {
-          openMoverFor(
-            multi ? [...sel] : [menu.key],
-            document.querySelector(`[data-key="${CSS.escape(menu.key)}"]`),
-          );
+          openMoverFor(multi ? [...sel] : [menu.key], document.querySelector(`[data-key="${CSS.escape(menu.key)}"]`));
         }}
       >
         挪到…<span>D</span>
       </button>
     );
-    if (k?.type === "item") {
+    if (k?.type === 'item') {
       const item = workItems[k.id];
       if (item) {
         const ids = multi ? selectedItemIds() : [item.id];
@@ -307,22 +256,9 @@ export function DeskMenus({
                 <button
                   type="button"
                   onClick={() => {
-                    const el = document.querySelector(
-                      `[data-key="${CSS.escape(menu.key)}"]`,
-                    );
+                    const el = document.querySelector(`[data-key="${CSS.escape(menu.key)}"]`);
                     const r = el?.getBoundingClientRect();
-                    useDeskUi
-                      .getState()
-                      .set({
-                        menu: null,
-                        sel: new Set(),
-                        editor: {
-                          kind: "item",
-                          id: item.id,
-                          left: r?.left ?? menu.x,
-                          top: r?.bottom ?? menu.y,
-                        },
-                      });
+                    useDeskUi.getState().set({ menu: null, sel: new Set(), editor: { kind: 'item', id: item.id, left: r?.left ?? menu.x, top: r?.bottom ?? menu.y } });
                   }}
                 >
                   编辑…<span>↵</span>
@@ -340,29 +276,17 @@ export function DeskMenus({
                 }}
               >
                 {label}
-                {item.urgency === u && !multi ? (
-                  <span>✓</span>
-                ) : (
-                  <span>{key}</span>
-                )}
+                {item.urgency === u && !multi ? <span>✓</span> : <span>{key}</span>}
               </button>
             ))}
-            <button
-              type="button"
-              onClick={() => (toggleImportant(ids), close())}
-            >
-              {!multi && item.important ? "取消重要" : "标为重要"}
+            <button type="button" onClick={() => (toggleImportant(ids), close())}>
+              {!multi && item.important ? '取消重要' : '标为重要'}
               <span>*</span>
             </button>
             <hr />
-            {item.status !== "dropped" && (
-              <button
-                type="button"
-                onClick={() => (toggleFocus(ids, today), close())}
-              >
-                {!multi && (focusDayOf(item, today) ?? "") >= today
-                  ? "移出要事"
-                  : "设为要事"}
+            {item.status !== 'dropped' && (
+              <button type="button" onClick={() => (toggleFocus(ids, today), close())}>
+                {!multi && (focusDayOf(item, today) ?? '') >= today ? '移出要事' : '设为要事'}
                 <span>F</span>
               </button>
             )}
@@ -373,32 +297,17 @@ export function DeskMenus({
                   type="button"
                   onClick={() => {
                     close();
-                    pickDate(item.dueDate ?? item.date ?? today, (d) =>
-                      patchItem(item.id, { dueDate: d }, `截止日设为 ${md(d)}`),
-                    );
+                    pickDate(item.dueDate ?? item.date ?? today, (d) => patchItem(item.id, { dueDate: d }, `截止日设为 ${md(d)}`));
                   }}
                 >
-                  {item.dueDate
-                    ? `改截止日（${md(item.dueDate)}）`
-                    : "设截止日…"}
+                  {item.dueDate ? `改截止日（${md(item.dueDate)}）` : '设截止日…'}
                 </button>
                 {item.dueDate && (
-                  <button
-                    type="button"
-                    onClick={() => (
-                      patchItem(item.id, { dueDate: undefined }, "清除截止日"),
-                      close()
-                    )}
-                  >
+                  <button type="button" onClick={() => (patchItem(item.id, { dueDate: undefined }, '清除截止日'), close())}>
                     清除截止日
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() =>
-                    useDeskUi.getState().set({ editing: menu.key, menu: null })
-                  }
-                >
+                <button type="button" onClick={() => useDeskUi.getState().set({ editing: menu.key, menu: null })}>
                   改名<span>双击</span>
                 </button>
               </>
@@ -420,11 +329,7 @@ export function DeskMenus({
               onClick={() => {
                 deleteItems(ids);
                 useDeskUi.getState().set({ sel: new Set(), menu: null });
-                toastUndo(
-                  ids.length > 1
-                    ? `删除 ${ids.length} 件`
-                    : `删除「${item.title}」`,
-                );
+                toastUndo(ids.length > 1 ? `删除 ${ids.length} 件` : `删除「${item.title}」`);
               }}
             >
               删除<span>Del</span>
@@ -433,7 +338,7 @@ export function DeskMenus({
         );
       }
     }
-    if (k?.type === "routine") {
+    if (k?.type === 'routine') {
       const r = routines[k.routineId];
       if (r) {
         content = (
@@ -441,27 +346,12 @@ export function DeskMenus({
             <div className="lbl">例行 · {r.title}</div>
             <button
               type="button"
-              onClick={() =>
-                useDeskUi
-                  .getState()
-                  .set({
-                    menu: null,
-                    editor: {
-                      kind: "routine",
-                      id: r.id,
-                      left: menu.x,
-                      top: menu.y,
-                    },
-                  })
-              }
+              onClick={() => useDeskUi.getState().set({ menu: null, editor: { kind: 'routine', id: r.id, left: menu.x, top: menu.y } })}
             >
               编辑这个例行…<span>规则、时间</span>
             </button>
             {moveBtn}
-            <button
-              type="button"
-              onClick={() => (skipOccurrence(r.id, k.origDate), close())}
-            >
+            <button type="button" onClick={() => (skipOccurrence(r.id, k.origDate), close())}>
               跳过这一次 / 取消跳过
             </button>
             <hr />
@@ -487,14 +377,7 @@ export function DeskMenus({
               删除这个例行<span>记录保留</span>
             </button>
             <hr />
-            <button
-              type="button"
-              onClick={() =>
-                useDeskUi
-                  .getState()
-                  .set({ menu: null, drawer: true, drawerTab: "routines" })
-              }
-            >
+            <button type="button" onClick={() => useDeskUi.getState().set({ menu: null, drawer: true, drawerTab: 'routines' })}>
               管理全部例行…
             </button>
           </>
@@ -503,7 +386,7 @@ export function DeskMenus({
     }
   }
 
-  if (menu.kind === "habit") {
+  if (menu.kind === 'habit') {
     const h = habits[menu.id];
     if (h) {
       const yesterday = addDays(today, -1);
@@ -513,54 +396,42 @@ export function DeskMenus({
       content = (
         <>
           <div className="lbl">
-            {h.icon ? `${h.icon} ` : ""}
+            {h.icon ? `${h.icon} ` : ''}
             {h.title}
           </div>
-          {h.kind === "do" ? (
+          {h.kind === 'do' ? (
             <>
-              <button
-                type="button"
-                onClick={() => (close(), tapHabit(h, today))}
-              >
-                {logT ? "撤销今天" : "今天做了"}
+              <button type="button" onClick={() => (close(), tapHabit(h, today))}>
+                {logT ? '撤销今天' : '今天做了'}
               </button>
               {yesterday >= h.startDate && (
                 <button
                   type="button"
                   onClick={() => {
                     close();
-                    const on = toggleHabitLog(h.id, yesterday, "done");
-                    toastUndo(
-                      on
-                        ? `补记：昨天「${h.title}」做了`
-                        : `已撤销昨天的「${h.title}」`,
-                    );
+                    const on = toggleHabitLog(h.id, yesterday, 'done');
+                    toastUndo(on ? `补记：昨天「${h.title}」做了` : `已撤销昨天的「${h.title}」`);
                   }}
                 >
-                  {logY ? "撤销昨天的记录" : "昨天其实做了（补记）"}
+                  {logY ? '撤销昨天的记录' : '昨天其实做了（补记）'}
                 </button>
               )}
             </>
           ) : (
             <>
-              <button
-                type="button"
-                onClick={() => (close(), tapHabit(h, today))}
-              >
-                {logT ? "撤销：今天没破" : "今天破了一次"}
+              <button type="button" onClick={() => (close(), tapHabit(h, today))}>
+                {logT ? '撤销：今天没破' : '今天破了一次'}
               </button>
               {yesterday >= h.startDate && (
                 <button
                   type="button"
                   onClick={() => {
                     close();
-                    const on = toggleHabitLog(h.id, yesterday, "slip");
-                    toastUndo(
-                      on ? `补记：昨天「${h.title}」破了` : `已撤销昨天的破戒`,
-                    );
+                    const on = toggleHabitLog(h.id, yesterday, 'slip');
+                    toastUndo(on ? `补记：昨天「${h.title}」破了` : `已撤销昨天的破戒`);
                   }}
                 >
-                  {logY ? "撤销昨天的破戒" : "昨天破了（补记）"}
+                  {logY ? '撤销昨天的破戒' : '昨天破了（补记）'}
                 </button>
               )}
             </>
@@ -597,14 +468,7 @@ export function DeskMenus({
             删除这个习惯
           </button>
           <hr />
-          <button
-            type="button"
-            onClick={() =>
-              useDeskUi
-                .getState()
-                .set({ menu: null, drawer: true, drawerTab: "habits" })
-            }
-          >
+          <button type="button" onClick={() => useDeskUi.getState().set({ menu: null, drawer: true, drawerTab: 'habits' })}>
             管理全部习惯…
           </button>
         </>
@@ -618,14 +482,11 @@ export function DeskMenus({
       ref={ref}
       className="dk-menu"
       role="menu"
-      style={
-        pos
-          ? { left: pos.left, top: pos.top }
-          : { visibility: "hidden", left: 0, top: 0 }
-      }
+      style={pos ? { left: pos.left, top: pos.top } : { visibility: 'hidden', left: 0, top: 0 }}
       onClick={(e) => e.stopPropagation()}
     >
       {content}
     </div>
   );
 }
+
