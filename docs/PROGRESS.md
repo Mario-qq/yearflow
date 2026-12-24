@@ -1,5 +1,7 @@
 # PROGRESS — YearFlow 实施进度
 
+> **2026-12-24 起冻结，不再追加。** 现状 / 下一步见 docs/STATUS.md，决定见 docs/DECISIONS.md，口径与踩坑见 docs/KNOWLEDGE.md。本文件只按关键词搜，不通读；下面一行是冻结前的旧说明。
+
 > 每个 Phase 完成后更新本文件：勾选验收项、记录关键实现决策。新会话接手先读 CLAUDE.md → 本文件 → SPEC.md 对应章节。
 
 ## 会话安排建议

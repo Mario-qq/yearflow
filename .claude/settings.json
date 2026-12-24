@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./node_modules/**)",
+      "Read(./dist/**)",
+      "Read(./dist-electron/**)",
+      "Read(./release/**)",
+      "Read(./package-lock.json)",
+      "Read(./.claude/worktrees/**)"
+    ]
+  }
+}
