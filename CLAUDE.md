@@ -10,12 +10,12 @@ docs/STATUS.md（现状 / 进行中 / 下一步 / 待确认）。docs/PROGRESS.m
 - `npm run dev`（5173；已有 dev server 时 vite 会静默换到 5174，先看启动日志）
 - 提交前门槛：`npx tsc -b`、`npx tsc -p electron`、`npm run lint`、`npm test` 全绿；`npm run build`
 - 桌面版开发：`npm run electron:dev`；改了渲染进程要 `npm run electron:build` 才进 dist/（桌面快捷方式跑的是 dist/，不是 dev server）
-- 改了排期 / recurrence 规则：`npm run check:card`（TS 与 Postgres 两份实现要一致）
+- 改了排期 / recurrence 规则：`npm run check:card`（TS 与 Postgres 两份实现要一致；该命令属进行中的鸿蒙卡片，目前只在未提交的 package.json 里）
 - 验证/截图脚本：用 Bash 跑 `node scripts/<名>.mjs`，走系统 Chrome
 
 ## 红线
 - 技术栈不换：React 18 + TS + Vite、Tailwind v4 + src/styles/tokens.css、Zustand（自实现 undo/redo）、dayjs（本地时区，一天边界 = 本地 00:00）、Dexie、recharts。甘特图与拖拽不用任何现成库（SVG 自绘 + 原生 pointer events）
-- 领域模型只在 src/types/domain.ts；UI 只经 src/db/repos/*；写入刷新 updatedAt，删除用 deletedAt 软删；mutation 走 store 的 execute(command) 进 undo 栈
+- 领域模型只在 src/types/domain.ts；UI 不直接碰 Dexie/Supabase：写入走 src/store/*Actions.ts 的 execute(command) 进 undo 栈，持久化经 src/db/repos/*（通用 baseRepo，不按实体另写）；写入刷新 updatedAt，删除用 deletedAt 软删
 - 派生数据放 src/lib/derive/ 纯函数 + vitest 单测，不入库
 - 尺寸/颜色/间距只用 tokens.css 令牌或 src/gantt/constants.ts 常量，禁散落魔数
 - 改 Dexie schema、supabase/migrations、src/db/sync 或已存数据的读写方式 = 影响数据：push 前先问负责人；上线顺序是先在 Supabase 执行 SQL，再部署前端

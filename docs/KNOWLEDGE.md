@@ -13,7 +13,7 @@
 
 ## 工作台对象
 - WorkItem：kind = todo / followup（DESK_SPEC.md:204-225）+ meeting（会议提醒时新增，带 `time`、`remind`，PROGRESS.md:1127）；status = open / done / dropped；`date` 缺省 = 待处理；`deferCount` = 往后挪的次数；urgency 三档；scope = work / life
-- 要事 `focusOn`：每天最多 3 件（MAX_FOCUS），做完也占位；按「此刻摆在那天」计数（DESK_SPEC.md:319；commit 85e928b）
+- 要事 `focusOn`：每天最多 3 件，做完也占位；按「此刻摆在那天」计数（DESK_SPEC.md:319；commit 85e928b）。常量 `MAX_FOCUS` 在 src/lib/derive/desk.ts:370；src/store/deskPlan.test.ts 和 scripts/check-desk-v3.mjs 里按 3 件写死了用例，改上限要一起改
 - 重要 `important`：与紧急度是两根独立的轴（DESK_SPEC.md:320）
 - 确定性 id：RoutineLog = `routineId:date`、HabitLog = `habitId:date`、DayMark id = date；一周从周一开始（DESK_SPEC.md:244, 254, 267, 337）
 - 习惯：do 做了才点；avoid 默认守住，破了才点（记 slip）；「别连着断两天」；不是待办——不进完成数、不顺延、不能拖（DESK_SPEC.md:331-334）
@@ -24,7 +24,8 @@
 - 软删除：`deletedAt` 墓碑，同步后 30 天真删（PROGRESS.md:234）；便签先进回收站 `trashedAt`，满 30 天转 `deletedAt`（NOTES_SPEC.md:30）
 - LWW：远端严格更新才赢；服务端 `upsert_rows` 也用 where 条件兜底（PROGRESS.md:227, 230）
 - 云端每张表把实体整体存在 `data jsonb` 里：给已有实体加可选字段不用写 SQL、不用升 Dexie 版本，只需补 backup zod（PROGRESS.md:256, 313）；新增表才需要新迁移
-- 迁移顺序：先在 Supabase 执行 SQL 再部署前端；0001 执行过 0002 后不得单独重跑（README.md:35-37）。迁移文件在 supabase/migrations/（0001–0007），在 Dashboard → SQL Editor 手工执行；README 只写了 0001/0002 的步骤，后续同法
+- 迁移顺序：先在 Supabase 执行 SQL 再部署前端；0001 执行过 0002 后不得单独重跑（README.md:35-37）。迁移文件在 supabase/migrations/（0001–0007），在 Dashboard → SQL Editor 手工执行；README 只写了 0001/0002 的步骤，后续同法。0003_card_api.sql 属进行中的鸿蒙卡片，尚未提交
+- 会议提醒的触发：src/desk/meetingNudge.ts（做新的到点提醒可参照）
 
 ## 踩坑与正确做法
 - 设置落库有 500ms 防抖：脚本写完要等约 700ms 再跳页，否则改动丢失（PROGRESS.md:170, 275）
